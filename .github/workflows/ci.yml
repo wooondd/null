@@ -3,7 +3,7 @@ on:
   push:
   pull_request:
 jobs:
-  shared-core:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -12,4 +12,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :shared:jvmTest --console=plain
+      - name: Test del core condiviso
+        run: ./gradlew :shared:jvmTest :shared:testDebugUnitTest --console=plain
+      - name: Build e lint dell'app Android
+        run: ./gradlew :androidApp:assembleDebug :androidApp:lintDebug --console=plain

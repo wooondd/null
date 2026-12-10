@@ -79,3 +79,22 @@ class GeoAndZoneTest {
         assertTrue(ItalianHolidays.isHoliday(LocalDate(2026, 6, 29), setOf(it.smartparking.core.zone.MonthDay(6, 29))))
     }
 }
+
+class ZonePackTest {
+    @Test
+    fun parsesPackIntoDomainZones() {
+        val text = """
+        {"packId":"TEST","dataVersion":"2026-12-01","municipalityCode":"000000","municipalityName":"Comune di prova",
+         "zones":[{"id":"Z1","name":"Zona test","operatorId":"SIMULATED",
+           "outer":[[41.899,12.499],[41.899,12.501],[41.901,12.501],[41.901,12.499]],
+           "bands":[{"days":[1,2,3,4,5],"from":"08:00","to":"20:00","centsPerHour":120}],
+           "localHolidays":["06-29"],"source":"COMMUNITY","campoFuturo":true}]}
+        """.trimIndent()
+        val zones = it.smartparking.core.zone.ZonePack.parse(text).toDomain()
+        val z = zones.single()
+        assertTrue(z.polygon.contains(Fixtures.center))
+        assertEquals(120, z.tariff.bands.single().centsPerHour)
+        assertEquals(setOf(it.smartparking.core.zone.MonthDay(6, 29)), z.tariff.localHolidays)
+        assertEquals("2026-12-01", z.dataVersion)
+    }
+}

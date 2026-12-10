@@ -17,6 +17,7 @@ lasciando sempre all'utente il controllo su pagamenti e privacy.
 | [03 — Flussi e stati](docs/03-flussi-e-stati.md) | Flusso app, pipeline di rilevamento, macchina a stati della sosta, recupero |
 | [04 — Costi, criticità, piano](docs/04-costi-criticita-piano.md) | Rischi, stime, piano per fasi e stato dei moduli |
 | [05 — Limitazioni tecniche](docs/05-limitazioni-tecniche.md) | Registro delle limitazioni note |
+| [06 — App Android](docs/06-app-android.md) | Funzionamento in background, sicurezza, schermate, prova manuale |
 
 ## Struttura
 
@@ -32,13 +33,18 @@ shared/   Core di dominio Kotlin Multiplatform (iOS, Android, backend)
   payment/    interfaccia di addebito + pagamento SIMULATO
   persistence/ archivio SQLDelight: istantanee, giornale eventi, outbox
   runtime/    esecuzione dei comandi, ripetizioni, recupero dopo crash/riavvio
+androidApp/ App Android (Kotlin, Jetpack Compose)
+  monitoring/    sensori, servizio in primo piano, geofence, Bluetooth, WorkManager
+  notifications/ notifiche e azioni rapide
+  ui/            schermate Compose
 docs/     progettazione
 ```
 
 ## Build e test
 
 ```bash
-./gradlew :shared:jvmTest
+./gradlew :shared:jvmTest                 # test del core
+./gradlew :androidApp:assembleDebug       # APK Android (richiede Android SDK, `sdk.dir` in local.properties)
 ```
 
 Il framework iOS si compila su macOS con `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64 -PenableIos=true`.

@@ -44,9 +44,9 @@
 | M2 Core: fusione segnali (rilevamento sosta/rientro) | ✅ implementato + test |
 | M3 Core: macchina a stati sosta + politica di sicurezza + gateway gestore **simulato** | ✅ implementato + test |
 | M4 Persistenza eventi + outbox transazionale (SQLDelight), runtime, recupero dopo crash, pagamento simulato | ✅ implementato + test (driver JVM; driver SQLCipher nei moduli app) |
-| M5 App Android: adattatori sensori, foreground service, driver SQLCipher, UI Compose | ⏭ prossimo (richiede accesso a Google Maven) |
+| M5 App Android: adattatori sensori, servizio in primo piano, SQLCipher, notifiche, UI Compose | ✅ compila + lint pulito; da provare su dispositivo (vedi `06-app-android.md`) |
 | M6 App iOS: adattatori CoreLocation/CoreMotion/CarPlay, UI SwiftUI, Live Activity | da fare (richiede macOS/Xcode) |
-| M7 Backend Ktor: auth, sessioni, zone, pagamenti simulati | da fare |
+| M7 Backend Ktor: auth, sessioni, zone, pagamenti simulati | ⏭ prossimo |
 | M8 Notifiche push e diagnostica di salute | da fare |
 
 ### Fase 3 — Integrazione reale

@@ -2,6 +2,7 @@ plugins {
     kotlin("multiplatform")
     kotlin("plugin.serialization")
     id("app.cash.sqldelight")
+    id("com.android.library")
 }
 
 kotlin {
@@ -14,8 +15,9 @@ kotlin {
             it.binaries.framework { baseName = "SmartParkingCore" }
         }
     }
-    // Target Android: richiede l'Android Gradle Plugin (repository Google Maven);
-    // il modulo commonMain è puro Kotlin e viene consumato da :androidApp.
+    androidTarget {
+        compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+    }
 
     sourceSets {
         all { languageSettings.optIn("kotlin.uuid.ExperimentalUuidApi") }
@@ -29,9 +31,25 @@ kotlin {
             implementation(kotlin("test"))
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
         }
+        androidMain.dependencies {
+            implementation("app.cash.sqldelight:android-driver:2.0.2")
+            // SQLCipher: database locale cifrato (chiave protetta dall'Android Keystore).
+            implementation("net.zetetic:sqlcipher-android:4.6.1@aar")
+            implementation("androidx.sqlite:sqlite:2.4.0")
+        }
         jvmMain.dependencies {
             implementation("app.cash.sqldelight:sqlite-driver:2.0.2")
         }
+    }
+}
+
+android {
+    namespace = "it.smartparking.core"
+    compileSdk = 35
+    defaultConfig { minSdk = 29 }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 }
 

@@ -15,7 +15,7 @@ import kotlin.time.Duration.Companion.minutes
 class SimulatedOperatorTest {
     private val t0 = Fixtures.at(2026, 12, 9, 10, 30)
     private val calc = TariffCalculator(Fixtures.zone())
-    private fun op() = SimulatedParkingOperator(pricing = { a, b -> calc.quote(a, b).amountCents })
+    private fun op() = SimulatedParkingOperator(pricing = { _, a, b -> calc.quote(a, b).amountCents })
 
     @Test
     fun alwaysDeclaresSimulation() {

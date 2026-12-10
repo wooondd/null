@@ -22,8 +22,8 @@ class SimulatedParkingOperator(
         supportsEarlyStopRefund = true,
         supportsStatusQuery = true,
     ),
-    /** Calcolo dell'importo finale (inizio, fine) → centesimi, fornito dal chiamante. */
-    private val pricing: (Instant, Instant) -> Long = { _, _ -> 0 },
+    /** Calcolo dell'importo finale (zona, inizio, fine) → centesimi, fornito dal chiamante. */
+    private val pricing: (zoneId: String, start: Instant, end: Instant) -> Long = { _, _, _ -> 0 },
 ) : ParkingOperatorGateway {
 
     override val isSimulation: Boolean = true
@@ -40,6 +40,7 @@ class SimulatedParkingOperator(
     private data class SimSession(
         val ref: String,
         val sessionId: String,
+        val zoneId: String,
         val startAt: Instant,
         var paidUntil: Instant?,
         var stoppedAt: Instant? = null,
@@ -62,6 +63,7 @@ class SimulatedParkingOperator(
         val s = existing ?: SimSession(
             ref = "SIM-${++counter}",
             sessionId = request.sessionId,
+            zoneId = request.zoneId,
             startAt = request.startAt,
             paidUntil = request.durationMinutes?.let { request.startAt + it.minutes },
         ).also { sessions[request.sessionId] = it }
@@ -87,7 +89,7 @@ class SimulatedParkingOperator(
         } else {
             if (s.stoppedAt == null) {
                 s.stoppedAt = request.stopAt
-                s.finalAmount = pricing(s.startAt, request.stopAt)
+                s.finalAmount = pricing(s.zoneId, s.startAt, request.stopAt)
             }
             OperatorResult.Confirmed(s.ref, s.paidUntil, s.finalAmount)
         }

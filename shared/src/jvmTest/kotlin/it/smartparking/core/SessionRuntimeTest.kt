@@ -65,7 +65,7 @@ class SessionRuntimeTest {
 
     private val dbFile = File.createTempFile("smartparking", ".db").also { it.delete() }
     private val calc = TariffCalculator(Fixtures.zone())
-    private val operator = SimulatedParkingOperator(pricing = { a, b -> calc.quote(a, b).amountCents })
+    private val operator = SimulatedParkingOperator(pricing = { _, a, b -> calc.quote(a, b).amountCents })
     private val gateway = FlakyGateway(operator)
     private val payments = SimulatedPaymentProcessor()
     private val notifier = RecordingNotifier()

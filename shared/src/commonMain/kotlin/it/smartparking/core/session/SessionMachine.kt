@@ -11,6 +11,8 @@ import kotlinx.datetime.Instant
 enum class ConfirmationReason {
     ZONE_NEAR_BOUNDARY, ZONE_LOW_ACCURACY, MULTIPLE_ZONES, ZONE_NOT_OPERATOR_VERIFIED,
     VEHICLE_NOT_CONFIRMED, DETECTION_DELAYED, AUTO_START_DISABLED, OPERATOR_NEEDS_DURATION,
+    /** Avvio richiesto manualmente dall'utente dal pulsante della dashboard. */
+    MANUAL_START,
 }
 
 @Serializable
