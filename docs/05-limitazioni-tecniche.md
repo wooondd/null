@@ -1,0 +1,19 @@
+# 05 — Registro delle limitazioni tecniche
+
+Regola 10 del progetto: ogni limitazione nota è documentata qui e, quando rilevante per
+l'utente, comunicata nell'app.
+
+| ID | Limitazione | Conseguenza | Come la gestiamo |
+|---|---|---|---|
+| L1 | Activity Recognition (iOS/Android) non distingue auto, moto, bus, taxi. | Possibile rilevamento di "guida" su mezzi non propri. | Avvio automatico solo con veicolo confermato (BT/CarPlay/Android Auto associato); altrimenti richiesta di conferma. |
+| L2 | iOS non notifica alle app la connessione Bluetooth generica dell'auto in background. | Segnale BT meno disponibile su iOS. | CarPlay (route audio) quando l'app è attiva; automazione Comandi opzionale; fallback su pattern di attività + posizione. |
+| L3 | iOS: massimo 20 regioni monitorate; Android: 100 geofence. | Non si possono monitorare tutte le zone di una città. | Matching zone on-device su pacchetto locale; geofence usati solo per il veicolo parcheggiato e per risvegli. |
+| L4 | L'OS può ritardare gli eventi (Doze, App Standby, Low Power Mode, OEM). | Avvio/rientro rilevati in ritardo. | Ora di inizio sosta = istante di discesa stimato, non di elaborazione; se il ritardo supera la soglia → notifica e conferma utente. Diagnostica in dashboard. |
+| L5 | Accuratezza GPS urbana tipica 5–30 m, peggiore in canyon urbani e parcheggi coperti. | Ambiguità al confine tra zone o tra zona blu e strada libera. | Matching consapevole dell'accuratezza: il cerchio di incertezza deve essere interamente dentro la zona, altrimenti conferma utente. |
+| L6 | Non esiste un dataset nazionale delle strisce blu. | Copertura limitata alle città mappate. | Copertura dichiarata in app; nessun automatismo fuori copertura. |
+| L7 | Le API dei gestori italiani non sono pubbliche. | Nessun pagamento reale senza contratto. | Gateway simulato nell'MVP, **etichettato come simulazione nell'interfaccia**. |
+| L8 | Le zone blu possono avere stalli riservati (residenti, carico/scarico, disabili) nella stessa via. | L'app non sa se lo stallo specifico è a pagamento. | Testo informativo; l'utente resta responsabile del rispetto della segnaletica. |
+| L9 | Accelerometro/giroscopio non campionabili continuamente in background su iOS. | Nessuna classificazione custom continua. | Si usano le attività classificate dal coprocessore di movimento (con query sullo storico al risveglio). |
+| L10 | Permesso "Sempre" può essere revocato o declassato dall'utente/OS. | Monitoraggio interrotto. | Controllo all'avvio e periodico; notifica immediata e dashboard rossa. |
+| L11 | Commissioni fisse PSP su importi piccoli. | Costo elevato per sosta. | Vedi `04`, criticità 2. |
+| L12 | Più telefoni dello stesso nucleo nello stesso veicolo. | Doppio rilevamento. | Una sessione aperta per veicolo (vincolo server); il veicolo è associato al proprietario. |
