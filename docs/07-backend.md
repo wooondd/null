@@ -67,18 +67,31 @@ chiuse oltre il periodo di conservazione (proposta 13 mesi, da validare con il D
 - Cancellazione account: elimina utente, veicoli e token; le soste restano anonimizzate (obblighi contabili).
 - Il catalogo zone si scarica senza inviare la posizione.
 
+## Client nel dispositivo (M7b)
+
+Il client è nel core condiviso (`shared/.../remote`), quindi identico su Android e iOS:
+- `BackendClient`: accesso, rinnovo serializzato dei token (un riuso revocherebbe la famiglia), un solo nuovo tentativo dopo 401;
+- `BackendAccount`: replica sul server limiti, metodo di pagamento e veicoli scelti sul telefono;
+- `BackendOperatorGateway` / `BackendPaymentProcessor`: il runtime della sosta parla al server come a un gestore.
+  Un errore del server prima dell'avvio → *Rifiutata*; 409, 5xx o rete assente → *Sconosciuta*
+  (riconciliata con `/status`), mai un successo presunto.
+
+Il contratto HTTP (`shared/.../api/ApiContract.kt`) è lo stesso per server e app.
+
 ## Test
 
-`./gradlew :backend:test` — 26 test di integrazione con server Ktor in memoria contro un vero
+`./gradlew :backend:test` — 30 test di integrazione con server Ktor in memoria contro un vero
 PostgreSQL/PostGIS (variabili `TEST_DATABASE_URL`, `TEST_DATABASE_USER`, `TEST_DATABASE_PASSWORD`;
 la CI usa l'immagine `postgis/postgis:16-3.4`). Coprono: accesso, scadenza, rotazione e furto dei
 refresh token, verifica OIDC con chiavi RSA; importazione e firma dei pacchetti, poligoni invalidi;
 veicoli cifrati e isolamento tra utenti; avvio confermato, ripetizioni idempotenti, posizione fuori
 zona, sosta doppia, carta rifiutata, assenza di metodo di pagamento; stop, importo del gestore,
 addebito unico; estensione oltre i limiti; risposta del gestore persa e riconciliazione; stop di
-sicurezza e addebito automatico; cancellazione dell'account.
+sicurezza e addebito automatico; cancellazione dell'account. Quattro test end-to-end eseguono il
+runtime del dispositivo (database locale, outbox, client HTTP) contro il server: sosta completa con
+addebito unico, rifiuto senza metodo di pagamento, risposta persa all'avvio, rete assente.
 
 ## Limiti noti
 
-Vedi `05`, L13–L15: riconciliatore e limiti di frequenza per istanza, push solo nel log, app Android
-non ancora collegata al backend.
+Vedi `05`, L13–L15: riconciliatore e limiti di frequenza per istanza, push solo nel log, accesso
+dell'app solo con identità di sviluppo.

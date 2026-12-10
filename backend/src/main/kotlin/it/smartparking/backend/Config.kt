@@ -1,5 +1,7 @@
 package it.smartparking.backend
 
+import it.smartparking.core.api.*
+
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes

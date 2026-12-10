@@ -15,7 +15,7 @@ jobs:
       - name: Test del core condiviso
         run: ./gradlew :shared:jvmTest :shared:testDebugUnitTest --console=plain
       - name: Build e lint dell'app Android
-        run: ./gradlew :androidApp:assembleDebug :androidApp:lintDebug --console=plain
+        run: ./gradlew :androidApp:testDebugUnitTest :androidApp:assembleDebug :androidApp:lintDebug --console=plain
 
   backend:
     runs-on: ubuntu-latest

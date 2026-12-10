@@ -74,6 +74,23 @@ class ZoneRepository(private val context: Context) {
         reload()
     }
 
+    /**
+     * Sostituisce i pacchetti scaricati dal server (già verificati) in modo atomico per pacchetto:
+     * prima si scrivono i nuovi, poi si eliminano quelli non più pubblicati.
+     */
+    fun replaceServerPacks(packs: Map<String, String>) {
+        val prefix = "server-"
+        packs.forEach { (id, content) ->
+            val safe = id.filter { it.isLetterOrDigit() || it == '-' || it == '_' }
+            val tmp = File(localDir, "$prefix$safe.json.tmp")
+            tmp.writeText(content)
+            tmp.renameTo(File(localDir, "$prefix$safe.json"))
+        }
+        val keep = packs.keys.map { id -> "$prefix${id.filter { it.isLetterOrDigit() || it == '-' || it == '_' }}.json" }.toSet()
+        localDir.listFiles { f -> f.name.startsWith(prefix) && f.name !in keep }.orEmpty().forEach { it.delete() }
+        reload()
+    }
+
     fun deleteDownloaded() {
         localDir.deleteRecursively()
         reload()

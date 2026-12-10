@@ -1,5 +1,7 @@
 package it.smartparking.backend
 
+import it.smartparking.core.api.*
+
 import java.security.KeyFactory
 import java.security.KeyPairGenerator
 import java.security.MessageDigest

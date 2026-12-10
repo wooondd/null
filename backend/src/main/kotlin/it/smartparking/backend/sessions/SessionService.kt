@@ -1,5 +1,7 @@
 package it.smartparking.backend.sessions
 
+import it.smartparking.core.api.*
+
 import it.smartparking.backend.Hashing
 import it.smartparking.backend.db.Database
 import it.smartparking.backend.db.instant
@@ -9,7 +11,6 @@ import it.smartparking.backend.db.queryOne
 import it.smartparking.backend.db.update
 import it.smartparking.backend.db.uuid
 import it.smartparking.backend.notify.PushNotifier
-import it.smartparking.backend.payments.CaptureResponse
 import it.smartparking.backend.payments.PaymentGateway
 import it.smartparking.backend.payments.PspResult
 import it.smartparking.backend.users.ConflictException
@@ -34,42 +35,6 @@ import java.sql.Connection
 import java.sql.SQLException
 import java.util.UUID
 import kotlin.time.Duration.Companion.minutes
-
-@Serializable
-data class StartBody(
-    val idempotencyKey: String,
-    val sessionId: String,
-    val vehicleId: String,
-    val zoneId: String,
-    val startAt: Instant,
-    val durationMinutes: Int? = null,
-    val parkLat: Double,
-    val parkLon: Double,
-    val parkAccuracyMeters: Double,
-)
-
-@Serializable
-data class ExtendBody(val idempotencyKey: String, val additionalMinutes: Int)
-
-@Serializable
-data class StopBody(val idempotencyKey: String, val stopAt: Instant)
-
-@Serializable
-data class CaptureBody(val idempotencyKey: String, val amountCents: Long)
-
-@Serializable
-data class SessionView(
-    val id: String,
-    val status: String,
-    val zoneId: String,
-    val operatorId: String,
-    val operatorRef: String?,
-    val startAt: Instant,
-    val paidUntil: Instant?,
-    val stopAt: Instant?,
-    val finalAmountCents: Long?,
-    val capturedCents: Long?,
-)
 
 enum class ServerStatus { STARTING, ACTIVE, UNCERTAIN, STOPPING, STOPPED, SETTLED, FAILED }
 

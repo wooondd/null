@@ -33,7 +33,22 @@ della notifica) · Storico soste e pagamenti · Veicoli (targa, tipo, Bluetooth)
 (solo simulato) · Impostazioni (privacy, limiti di sicurezza, notifiche, cancellazione dati,
 zona DEMO in simulazione).
 
-**Non ancora presenti:** registrazione/autenticazione (dipende dal backend M7) e pagamento reale (Fase 3).
+**Collegamento (M7b):** in Impostazioni → Collegamento si sceglie tra *Simulazione sul telefono*
+(predefinita: gestore e pagamenti simulati sul dispositivo, nessun server, nessun dato inviato) e
+*Server di sviluppo* (le soste passano dal backend di `docs/07`). Regole:
+- la modalità si cambia solo senza soste aperte: una sosta si chiude dove è stata avviata;
+- se il collegamento fallisce si torna alla simulazione sul telefono e l'errore viene mostrato;
+- i token del server sono cifrati con una chiave dell'Android Keystore;
+- le zone del server sono accettate solo con firma Ed25519 valida; la chiave è fissata al primo
+  collegamento (*trust on first use*) e un cambio di chiave blocca l'aggiornamento;
+- l'identità verso il server di sviluppo è un identificativo casuale dell'installazione
+  (server con `DEV_AUTH=true`): l'accesso con Apple/Google arriverà con il primo server di produzione;
+- solo la build debug consente HTTP in chiaro (server sulla rete locale).
+
+Il gestore simulato sul telefono salva il proprio stato a ogni operazione: se Android chiude l'app
+durante una sosta, alla riapertura la sosta è ancora chiudibile (come presso un gestore vero).
+
+**Non ancora presenti:** accesso con Apple/Google e pagamento reale (Fase 3).
 
 ## Limitazioni specifiche Android
 
@@ -47,9 +62,25 @@ zona DEMO in simulazione).
 
 ## Prova manuale (modalità simulazione)
 
-1. Installa l'APK debug (`./gradlew :androidApp:installDebug`).
+1. Installa l'APK debug (`./gradlew :androidApp:installDebug`, oppure copia `androidApp-debug.apk`
+   sul telefono e consenti l'installazione da origini sconosciute). Lascia **Impostazioni →
+   Collegamento** su *Simulazione sul telefono*.
 2. Completa l'onboarding, aggiungi un veicolo e associa il Bluetooth dell'auto.
 3. In **Pagamenti** attiva il metodo simulato; in **Impostazioni** crea una zona DEMO.
 4. Guida, parcheggia, spegni l'auto e allontanati a piedi: arriva la notifica di conferma zona
    (la zona DEMO non è verificata, quindi l'app chiede sempre conferma).
 5. Conferma: notifica "SOSTA ATTIVA · SIMULAZIONE". Torna all'auto: "La tua sosta è terminata?".
+
+### Prova senza guidare
+
+Con l'app aperta: **Avvia sosta manualmente** dalla dashboard (serve una zona DEMO attorno a te),
+scegli la zona, attendi la conferma, poi chiudi la sosta dal dettaglio. Utile per verificare
+schermate, notifiche, importi e storico prima della prova in auto.
+
+### Prova con il server di sviluppo (facoltativa)
+
+Sul computer, nella stessa rete Wi-Fi del telefono: PostgreSQL + PostGIS, poi
+`DEV_AUTH=true SIMULATION=true ./gradlew :backend:run` con le variabili di `backend/.env.example`;
+importa un pacchetto zone (`POST /v1/admin/zones/packs`). Nell'app: Impostazioni → Collegamento →
+indirizzo `http://<IP-del-computer>:8080` → **Collega**. Le zone DEMO del telefono non esistono sul
+server: in questa modalità si usano solo le zone scaricate.

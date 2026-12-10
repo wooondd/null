@@ -1,5 +1,7 @@
 package it.smartparking.backend.notify
 
+import it.smartparking.core.api.*
+
 import org.slf4j.LoggerFactory
 import java.util.UUID
 

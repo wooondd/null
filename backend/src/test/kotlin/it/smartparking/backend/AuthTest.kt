@@ -1,5 +1,7 @@
 package it.smartparking.backend
 
+import it.smartparking.core.api.*
+
 import com.auth0.jwk.Jwk
 import com.auth0.jwk.JwkProvider
 import com.auth0.jwt.JWT
@@ -13,7 +15,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import it.smartparking.backend.auth.AuthException
 import it.smartparking.backend.auth.OidcIdentityVerifier
-import it.smartparking.backend.auth.TokenPair
 import kotlinx.coroutines.runBlocking
 import java.security.KeyPairGenerator
 import java.security.interfaces.RSAPrivateKey

@@ -1,5 +1,7 @@
 package it.smartparking.backend
 
+import it.smartparking.core.api.*
+
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.bearerAuth
@@ -14,12 +16,9 @@ import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
-import it.smartparking.backend.auth.TokenPair
 import it.smartparking.backend.db.Database
 import it.smartparking.backend.db.update
 import it.smartparking.backend.payments.SimulatedPaymentGateway
-import it.smartparking.backend.sessions.StartBody
-import it.smartparking.backend.users.VehicleDto
 import it.smartparking.core.operator.SimulatedParkingOperator
 import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant

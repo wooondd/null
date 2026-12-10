@@ -1,5 +1,7 @@
 package it.smartparking.backend
 
+import it.smartparking.core.api.*
+
 import io.ktor.client.HttpClient
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.delete
@@ -8,13 +10,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import it.smartparking.backend.db.query
 import it.smartparking.backend.notify.LoggingPushNotifier
-import it.smartparking.backend.payments.CaptureResponse
 import it.smartparking.backend.payments.PspResult
-import it.smartparking.backend.sessions.CaptureBody
-import it.smartparking.backend.sessions.SessionView
-import it.smartparking.backend.sessions.StartBody
-import it.smartparking.backend.sessions.StopBody
-import it.smartparking.backend.sessions.ExtendBody
 import it.smartparking.core.operator.OperatorResult
 import it.smartparking.core.operator.OperatorSessionStatus
 import java.util.UUID
@@ -87,7 +83,7 @@ class SessionTest {
         c.importPack()
         val token = c.login()
         val v = c.postJson("/v1/me/vehicles", token, """{"name":"Panda","plate":"AB123CD"}""").bodyAsText()
-        val vid = json.decodeFromString(it.smartparking.backend.users.VehicleDto.serializer(), v).id
+        val vid = json.decodeFromString(VehicleDto.serializer(), v).id
         val r = Ready(token, vid)
         assertEquals("NO_PAYMENT_METHOD", (c.start(r, startBody(r)).result() as OperatorResult.Rejected).code)
         assertEquals(0, env.operator.createdSessions)

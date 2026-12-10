@@ -1,5 +1,7 @@
 package it.smartparking.backend
 
+import it.smartparking.core.api.*
+
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
@@ -24,7 +26,6 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.routing
 import it.smartparking.backend.api.API_LIMIT
 import it.smartparking.backend.api.AUTH_LIMIT
-import it.smartparking.backend.api.ErrorBody
 import it.smartparking.backend.api.apiRoutes
 import it.smartparking.backend.auth.AuthException
 import it.smartparking.backend.auth.AuthService

@@ -52,4 +52,22 @@ class SimulatedOperatorTest {
         assertEquals(150L, (s1 as OperatorResult.Confirmed).finalAmountCents)
         assertEquals(150L, (s2 as OperatorResult.Confirmed).finalAmountCents, "Un secondo stop non cambia l'importo")
     }
+
+    @Test
+    fun stateSurvivesProcessRestart() = runTest {
+        var saved: String? = null
+        val a = SimulatedParkingOperator(pricing = { _, x, y -> ((y - x).inWholeMinutes * 2) }).apply { onStateChanged = { saved = it } }
+        val t0 = Fixtures.at(2026, 12, 9, 10, 0)
+        val started = a.start(StartRequest("k1", "s1", "Z1", "AB123CD", t0, null)) as OperatorResult.Confirmed
+
+        // "Riavvio": nuova istanza ripristinata dallo stato salvato.
+        val b = SimulatedParkingOperator(pricing = { _, x, y -> ((y - x).inWholeMinutes * 2) }).apply { restore(saved!!) }
+        assertEquals(started, b.start(StartRequest("k1", "s1", "Z1", "AB123CD", t0, null)))
+        assertEquals(1, b.createdSessions)
+        val stop = b.stop(StopRequest("k2", "s1", started.operatorSessionRef, t0 + 30.minutes))
+        assertEquals(60L, (stop as OperatorResult.Confirmed).finalAmountCents)
+        // Un nuovo avvio dopo il ripristino non riusa riferimenti già assegnati.
+        val other = b.start(StartRequest("k3", "s2", "Z1", "AB123CD", t0, null)) as OperatorResult.Confirmed
+        assertTrue(other.operatorSessionRef != started.operatorSessionRef)
+    }
 }

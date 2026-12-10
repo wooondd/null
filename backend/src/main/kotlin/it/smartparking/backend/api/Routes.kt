@@ -1,5 +1,7 @@
 package it.smartparking.backend.api
 
+import it.smartparking.core.api.*
+
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.auth.authenticate
@@ -18,30 +20,14 @@ import io.ktor.server.routing.put
 import io.ktor.server.routing.route
 import it.smartparking.backend.AppConfig
 import it.smartparking.backend.auth.AuthService
-import it.smartparking.backend.sessions.CaptureBody
-import it.smartparking.backend.sessions.ExtendBody
 import it.smartparking.backend.sessions.SessionService
-import it.smartparking.backend.sessions.StartBody
-import it.smartparking.backend.sessions.StopBody
-import it.smartparking.backend.users.NewVehicle
 import it.smartparking.backend.users.NotFoundException
-import it.smartparking.backend.users.PolicyUpdate
-import it.smartparking.backend.users.PushTokenUpdate
 import it.smartparking.backend.users.UserService
 import it.smartparking.backend.users.ValidationException
 import it.smartparking.backend.zones.ZoneService
 import kotlinx.serialization.Serializable
 import java.security.MessageDigest
 import java.util.UUID
-
-@Serializable
-data class LoginBody(val idToken: String)
-
-@Serializable
-data class RefreshBody(val refreshToken: String)
-
-@Serializable
-data class PaymentMethodBody(val paymentMethodRef: String, val label: String)
 
 val AUTH_LIMIT = RateLimitName("auth")
 val API_LIMIT = RateLimitName("api")
@@ -123,5 +109,3 @@ fun Route.apiRoutes(config: AppConfig, auth: AuthService, users: UserService, zo
     }
 }
 
-@Serializable
-data class ErrorBody(val code: String, val message: String)

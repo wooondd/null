@@ -13,8 +13,8 @@ android {
         applicationId = "it.smartparking.android"
         minSdk = 29 // Android 10: permesso di localizzazione in background separato
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0-mvp"
+        versionCode = 2
+        versionName = "0.2.0-mvp"
         // Fase 2: gestore e pagamenti simulati. Diventa false solo con integrazioni reali (Fase 3).
         buildConfigField("boolean", "SIMULATION_MODE", "true")
     }
@@ -25,7 +25,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Solo debug: consente un server di sviluppo in HTTP sulla rete locale.
+            manifestPlaceholders["usesCleartext"] = "true"
+        }
         release {
+            manifestPlaceholders["usesCleartext"] = "false"
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
@@ -65,6 +70,9 @@ dependencies {
     implementation("com.google.android.gms:play-services-location:21.3.0")
     // Rilevamento della connessione ad Android Auto (CarConnection)
     implementation("androidx.car.app:app:1.4.0")
+
+    // Verifica Ed25519 dei pacchetti zone firmati dal backend
+    implementation("org.bouncycastle:bcprov-jdk18on:1.79")
 
     testImplementation(kotlin("test"))
 }

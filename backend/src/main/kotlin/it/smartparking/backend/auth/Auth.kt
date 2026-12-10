@@ -1,5 +1,7 @@
 package it.smartparking.backend.auth
 
+import it.smartparking.core.api.*
+
 import com.auth0.jwk.JwkProvider
 import com.auth0.jwk.JwkProviderBuilder
 import com.auth0.jwt.JWT
@@ -73,9 +75,6 @@ class DevIdentityVerifier(private val delegate: IdentityVerifier) : IdentityVeri
     override suspend fun verify(idToken: String): VerifiedIdentity =
         if (idToken.startsWith("dev:")) VerifiedIdentity("dev", idToken.removePrefix("dev:")) else delegate.verify(idToken)
 }
-
-@Serializable
-data class TokenPair(val accessToken: String, val refreshToken: String, val expiresInSeconds: Long)
 
 class TokenService(private val config: AppConfig, private val clock: Clock) {
     private val algorithm = Algorithm.HMAC256(config.jwtSecret)

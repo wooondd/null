@@ -1,5 +1,7 @@
 package it.smartparking.backend.db
 
+import it.smartparking.core.api.*
+
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import kotlinx.coroutines.Dispatchers

@@ -1,5 +1,7 @@
 package it.smartparking.backend.users
 
+import it.smartparking.core.api.*
+
 import it.smartparking.backend.DataCipher
 import it.smartparking.backend.db.Database
 import it.smartparking.backend.db.query
@@ -11,27 +13,6 @@ import kotlinx.datetime.Clock
 import kotlinx.serialization.Serializable
 import java.sql.SQLException
 import java.util.UUID
-
-@Serializable
-data class VehicleDto(val id: String, val name: String, val plate: String, val type: VehicleType)
-
-@Serializable
-data class NewVehicle(val name: String, val plate: String, val type: VehicleType = VehicleType.CAR)
-
-@Serializable
-data class Profile(
-    val userId: String,
-    val maxDurationMinutes: Int,
-    val maxSpendCents: Long,
-    val paymentMethodLabel: String?,
-    val vehicles: List<VehicleDto>,
-)
-
-@Serializable
-data class PolicyUpdate(val maxDurationMinutes: Int, val maxSpendCents: Long)
-
-@Serializable
-data class PushTokenUpdate(val token: String, val platform: String)
 
 class ConflictException(message: String) : Exception(message)
 class ValidationException(message: String) : Exception(message)

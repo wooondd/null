@@ -1,5 +1,7 @@
 package it.smartparking.backend.zones
 
+import it.smartparking.core.api.*
+
 import it.smartparking.backend.ZoneSigner
 import it.smartparking.backend.db.Database
 import it.smartparking.backend.db.query
@@ -14,22 +16,6 @@ import it.smartparking.core.zone.ZonePack
 import kotlinx.datetime.Clock
 import kotlinx.serialization.Serializable
 import java.util.concurrent.ConcurrentHashMap
-
-@Serializable
-data class PackSummary(
-    val packId: String,
-    val dataVersion: String,
-    val municipalityCode: String,
-    val municipalityName: String,
-    /** [minLat, minLon, maxLat, maxLon]: permette al dispositivo di scegliere i pacchetti senza inviare la posizione. */
-    val bbox: List<Double>,
-)
-
-@Serializable
-data class SignedPack(val content: String, val signature: String, val keyId: String)
-
-@Serializable
-data class PublicKeyInfo(val keyId: String, val algorithm: String, val publicKey: String)
 
 /**
  * Pacchetti zone: import (amministrazione), validazione geometrica con PostGIS, firma Ed25519 e

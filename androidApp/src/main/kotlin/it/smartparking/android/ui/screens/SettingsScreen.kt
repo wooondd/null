@@ -17,7 +17,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -36,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import it.smartparking.android.AppGraph
 import it.smartparking.android.data.Format
 import it.smartparking.android.monitoring.CurrentLocation
+import it.smartparking.android.remote.ConnectionMode
 import it.smartparking.android.monitoring.GeofenceManager
 import it.smartparking.android.monitoring.MonitoringScheduler
 import it.smartparking.android.monitoring.MonitoringService
@@ -53,6 +57,7 @@ fun SettingsScreen(g: AppGraph, onDeleted: () -> Unit, onBack: () -> Unit) {
     val s by g.settings.state.collectAsState()
     var confirmDelete by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf<String?>(null) }
+    val conn by g.connection.state.collectAsState()
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         ScreenBar("Impostazioni", onBack)
@@ -104,7 +109,9 @@ fun SettingsScreen(g: AppGraph, onDeleted: () -> Unit, onBack: () -> Unit) {
                 Text("Non disattivare \"Azioni richieste\": servono a evitare multe e addebiti non voluti.", style = MaterialTheme.typography.bodySmall)
             }
 
-            if (g.simulationMode) {
+            ConnectionSection(g)
+
+            if (g.simulationMode && conn.mode == ConnectionMode.LOCAL_SIMULATION) {
                 SectionCard {
                     Text("Strumenti di simulazione", style = MaterialTheme.typography.titleMedium)
                     Text(
@@ -159,6 +166,69 @@ fun SettingsScreen(g: AppGraph, onDeleted: () -> Unit, onBack: () -> Unit) {
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Annulla") } },
         )
+    }
+}
+
+@Composable
+private fun ConnectionSection(g: AppGraph) {
+    val scope = rememberCoroutineScope()
+    val conn by g.connection.state.collectAsState()
+    val revision by g.revision.collectAsState()
+    var url by remember(conn.serverUrl) { mutableStateOf(conn.serverUrl) }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var isError by remember { mutableStateOf(false) }
+    val canChange = remember(revision) { g.canChangeConnection() }
+
+    fun run(block: suspend () -> String) {
+        busy = true; message = null
+        scope.launch {
+            try { message = block(); isError = false } catch (e: Exception) { message = e.message ?: e.toString(); isError = true }
+            busy = false
+        }
+    }
+
+    SectionCard {
+        Text("Collegamento", style = MaterialTheme.typography.titleMedium)
+        Choice("Simulazione sul telefono", "Gestore e pagamenti simulati sul dispositivo. Nessun server, nessun dato inviato.",
+            selected = conn.mode == ConnectionMode.LOCAL_SIMULATION, enabled = canChange && !busy) {
+            run { g.useLocalSimulation(); "Simulazione sul telefono attiva." }
+        }
+        Choice("Server di sviluppo", "Le soste passano dal backend (anch'esso simulato). Solo per test.",
+            selected = conn.mode == ConnectionMode.DEV_SERVER, enabled = canChange && !busy) {
+            if (conn.mode != ConnectionMode.DEV_SERVER) run { g.connectServer(url) }
+        }
+        if (!canChange) Text("C'è una sosta aperta: la modalità si può cambiare solo dopo averla chiusa.", style = MaterialTheme.typography.bodySmall)
+        OutlinedTextField(
+            value = url, onValueChange = { url = it }, label = { Text("Indirizzo del server") }, singleLine = true,
+            enabled = canChange && !busy, modifier = Modifier.fillMaxWidth(),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { run { g.connectServer(url) } }, enabled = canChange && !busy && url.isNotBlank()) {
+                Text(if (conn.mode == ConnectionMode.DEV_SERVER) "Ricollega" else "Collega")
+            }
+            if (conn.mode == ConnectionMode.DEV_SERVER) {
+                OutlinedButton(onClick = { run { "Zone scaricate: ${g.backend.syncZones()}" } }, enabled = !busy) { Text("Aggiorna zone") }
+            }
+        }
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (conn.mode == ConnectionMode.DEV_SERVER) {
+            Text("Ultimo aggiornamento zone: ${conn.lastSync ?: "mai"}", style = MaterialTheme.typography.bodySmall)
+        }
+        message?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+        }
+    }
+}
+
+@Composable
+private fun Choice(title: String, subtitle: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        RadioButton(selected = selected, onClick = onClick, enabled = enabled)
+        Column(Modifier.weight(1f)) {
+            Text(title)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall)
+        }
     }
 }
 

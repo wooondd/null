@@ -1,5 +1,7 @@
 package it.smartparking.backend.payments
 
+import it.smartparking.core.api.*
+
 import kotlinx.serialization.Serializable
 import java.util.concurrent.ConcurrentHashMap
 
@@ -43,5 +45,3 @@ class SimulatedPaymentGateway : PaymentGateway {
         results.computeIfAbsent(idempotencyKey) { PspResult.Succeeded("sim_void_${results.size + 1}", 0) }
 }
 
-@Serializable
-data class CaptureResponse(val status: String, val amountCents: Long, val pspReference: String?)

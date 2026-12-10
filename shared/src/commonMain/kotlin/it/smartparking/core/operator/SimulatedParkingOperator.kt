@@ -3,7 +3,10 @@ package it.smartparking.core.operator
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.Instant
+import kotlinx.serialization.Serializable
 import kotlin.time.Duration.Companion.minutes
+
+private val stateJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
 
 /**
  * SIMULAZIONE di un gestore della sosta, per l'MVP (Fase 2) e per i test.
@@ -37,6 +40,7 @@ class SimulatedParkingOperator(
      */
     var nextLostResponse: Boolean = false
 
+    @Serializable
     private data class SimSession(
         val ref: String,
         val sessionId: String,
@@ -46,6 +50,25 @@ class SimulatedParkingOperator(
         var stoppedAt: Instant? = null,
         var finalAmount: Long? = null,
     )
+
+    @Serializable
+    private data class State(val sessions: List<SimSession>, val responses: Map<String, OperatorResult>, val counter: Int)
+
+    /**
+     * Chiamato (sotto lock) dopo ogni operazione con lo stato serializzato: l'app lo salva, così la
+     * simulazione sopravvive alla chiusura del processo come farebbe un gestore vero.
+     */
+    var onStateChanged: ((String) -> Unit)? = null
+
+    /** Ripristina uno stato prodotto da [onStateChanged]. Da chiamare prima di qualsiasi operazione. */
+    fun restore(encoded: String) {
+        val st = stateJson.decodeFromString(State.serializer(), encoded)
+        sessions.clear(); st.sessions.associateByTo(sessions) { it.sessionId }
+        responses.clear(); responses.putAll(st.responses)
+        counter = st.counter
+    }
+
+    private fun encodeState() = stateJson.encodeToString(State.serializer(), State(sessions.values.toList(), responses.toMap(), counter))
 
     private val mutex = Mutex()
     private val sessions = mutableMapOf<String, SimSession>() // per sessionId
@@ -104,6 +127,7 @@ class SimulatedParkingOperator(
         responses[key]?.let { return@withLock it }
         val result = op()
         if (result !is OperatorResult.Unknown) responses[key] = result
+        onStateChanged?.invoke(encodeState())
         if (nextLostResponse) {
             nextLostResponse = false
             return@withLock OperatorResult.Unknown("timeout (simulato): operazione eseguita ma risposta persa")
