@@ -1,5 +1,6 @@
 package it.smartparking.core.detection
 
+import kotlinx.serialization.Serializable
 import it.smartparking.core.geo.GeoMath
 import it.smartparking.core.geo.LocationFix
 import kotlinx.datetime.Instant
@@ -37,6 +38,7 @@ sealed interface DetectionSignal {
 }
 
 /** Quanto siamo sicuri che il viaggio sia avvenuto sul veicolo dell'utente. */
+@Serializable
 enum class VehicleEvidence {
     /** Il veicolo registrato era collegato (BT/CarPlay/Android Auto): alta confidenza. */
     LINKED_VEHICLE,

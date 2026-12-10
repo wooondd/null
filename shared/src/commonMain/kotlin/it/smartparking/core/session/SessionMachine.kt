@@ -1,18 +1,22 @@
 package it.smartparking.core.session
 
+import kotlinx.serialization.Serializable
 import it.smartparking.core.operator.OperatorResult
 import it.smartparking.core.operator.OperatorSessionStatus
 import it.smartparking.core.session.SessionState.*
 import kotlinx.datetime.Instant
 
 /** Ragioni per cui serve la conferma dell'utente prima di avviare. */
+@Serializable
 enum class ConfirmationReason {
     ZONE_NEAR_BOUNDARY, ZONE_LOW_ACCURACY, MULTIPLE_ZONES, ZONE_NOT_OPERATOR_VERIFIED,
     VEHICLE_NOT_CONFIRMED, DETECTION_DELAYED, AUTO_START_DISABLED, OPERATOR_NEEDS_DURATION,
 }
 
+@Serializable
 enum class DiscardReason { OUTSIDE_PAID_ZONE, NO_PAID_PERIOD_AHEAD, USER_DECLINED, RETURNED_BEFORE_START, NO_PAYMENT_MANDATE }
 
+@Serializable
 enum class AutoStopReason {
     /** Finito l'orario a pagamento della zona: nessun rischio di sanzione. */
     PAID_WINDOW_ENDED,
@@ -20,50 +24,74 @@ enum class AutoStopReason {
     MAX_SPEND_REACHED,
 }
 
+@Serializable
 sealed interface SessionEvent {
     val at: Instant
 
     // --- Decisione di avvio
+    @Serializable
     data class AutoStartDecided(val zoneId: String, val operatorId: String, override val at: Instant) : SessionEvent
+    @Serializable
     data class ConfirmationNeeded(val reason: ConfirmationReason, val candidateZoneIds: List<String>, override val at: Instant) : SessionEvent
+    @Serializable
     data class StartScheduled(val zoneId: String, val operatorId: String, val startAt: Instant, override val at: Instant) : SessionEvent
+    @Serializable
     data class Discarded(val reason: DiscardReason, override val at: Instant) : SessionEvent
+    @Serializable
     data class PaidWindowStarted(override val at: Instant) : SessionEvent
 
     // --- Azioni dell'utente
+    @Serializable
     data class UserConfirmedStart(val zoneId: String, val operatorId: String, override val at: Instant) : SessionEvent
+    @Serializable
     data class UserDeclined(override val at: Instant) : SessionEvent
+    @Serializable
     data class UserRetryStart(override val at: Instant) : SessionEvent
+    @Serializable
     data class UserExtended(override val at: Instant) : SessionEvent
+    @Serializable
     data class UserConfirmedEnd(override val at: Instant) : SessionEvent
 
     // --- Rilevamento
+    @Serializable
     data class ReturnDetected(override val at: Instant) : SessionEvent
 
     // --- Esiti del gestore
+    @Serializable
     data class OperatorStartResult(val result: OperatorResult, override val at: Instant) : SessionEvent
+    @Serializable
     data class OperatorExtendResult(val result: OperatorResult, override val at: Instant) : SessionEvent
+    @Serializable
     data class OperatorStopResult(val result: OperatorResult, override val at: Instant) : SessionEvent
     /** Esito della riconciliazione: [status] null = la sessione non esiste presso il gestore. */
+    @Serializable
     data class Reconciled(val status: OperatorSessionStatus?, override val at: Instant) : SessionEvent
 
     // --- Supervisione
+    @Serializable
     data class ExtensionDue(override val at: Instant) : SessionEvent
+    @Serializable
     data class RetryExtension(override val at: Instant) : SessionEvent
+    @Serializable
     data class AutoStop(val reason: AutoStopReason, override val at: Instant) : SessionEvent
+    @Serializable
     data class ReminderDue(override val at: Instant) : SessionEvent
 
     // --- Pagamento
+    @Serializable
     data class PaymentSettled(val amountCents: Long, override val at: Instant) : SessionEvent
+    @Serializable
     data class PaymentFailed(val reason: String, override val at: Instant) : SessionEvent
 }
 
+@Serializable
 enum class NotificationKind {
     CONFIRM_ZONE, START_SCHEDULED, SESSION_ACTIVE, START_FAILED, START_UNCERTAIN,
     EXTENSION_FAILED, END_PROMPT, END_REMINDER, AUTO_STOPPED, STOP_UNCERTAIN,
     RECEIPT, PAYMENT_FAILED,
 }
 
+@Serializable
 data class UserNotification(
     val kind: NotificationKind,
     val sessionId: SessionId,
@@ -73,12 +101,19 @@ data class UserNotification(
 )
 
 /** Effetti collaterali richiesti dalla macchina a stati; eseguiti dal runtime tramite outbox. */
+@Serializable
 sealed interface SessionCommand {
+    @Serializable
     data class OperatorStart(val idempotencyKey: String, val zoneId: String, val startAt: Instant) : SessionCommand
+    @Serializable
     data class OperatorExtend(val idempotencyKey: String, val operatorSessionRef: String) : SessionCommand
+    @Serializable
     data class OperatorStop(val idempotencyKey: String, val operatorSessionRef: String, val stopAt: Instant) : SessionCommand
+    @Serializable
     data object Reconcile : SessionCommand
+    @Serializable
     data class CapturePayment(val idempotencyKey: String, val amountCents: Long) : SessionCommand
+    @Serializable
     data class Notify(val notification: UserNotification) : SessionCommand
 }
 
@@ -245,7 +280,8 @@ object SessionMachine {
     private fun onReconciled(s: ParkingSession, e: SessionEvent.Reconciled): Transition {
         val st = e.status
         return when (s.state) {
-            START_UNCERTAIN -> when {
+            // STARTING/STOPPING/EXTENDING: usati dal recupero dopo un crash, se il comando non è più in coda.
+            START_UNCERTAIN, STARTING -> when {
                 st == null -> apply(
                     s.copy(state = START_FAILED, lastError = "Sosta non presente presso il gestore"),
                     notify(s, NotificationKind.START_FAILED, urgent = true, "Sosta non avviata: avviala manualmente"),
@@ -256,10 +292,19 @@ object SessionMachine {
                 )
                 else -> stopped(s.copy(operatorSessionRef = st.operatorSessionRef), st.amountCents)
             }
-            ACTIVE_EXTENSION_FAILED -> if (st != null && st.active) {
-                apply(s.copy(paidUntil = st.paidUntil))
-            } else ignore(s, e)
-            STOP_UNCERTAIN -> when {
+            ACTIVE_EXTENSION_FAILED, EXTENDING -> when {
+                st == null || !st.active -> ignore(s, e)
+                // L'estensione è andata a buon fine presso il gestore anche se la risposta era persa.
+                st.paidUntil != null && (s.paidUntil == null || st.paidUntil > s.paidUntil) -> apply(
+                    s.copy(state = if (s.endPromptedAt != null) END_PROMPTED else ACTIVE, paidUntil = st.paidUntil, lastError = null),
+                )
+                s.state == EXTENDING -> apply(
+                    s.copy(state = ACTIVE_EXTENSION_FAILED, lastError = "Estensione non registrata dal gestore"),
+                    notify(s, NotificationKind.EXTENSION_FAILED, urgent = true),
+                )
+                else -> ignore(s, e)
+            }
+            STOP_UNCERTAIN, STOPPING -> when {
                 st != null && !st.active -> stopped(s, st.amountCents)
                 st != null && st.active -> {
                     // Il gestore non ha chiuso: si ripete lo stop con una nuova chiave.

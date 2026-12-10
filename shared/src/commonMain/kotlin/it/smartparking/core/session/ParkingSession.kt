@@ -1,5 +1,6 @@
 package it.smartparking.core.session
 
+import kotlinx.serialization.Serializable
 import it.smartparking.core.detection.VehicleEvidence
 import it.smartparking.core.geo.LocationFix
 import kotlinx.datetime.Instant
@@ -7,6 +8,7 @@ import kotlin.jvm.JvmInline
 import kotlin.uuid.Uuid
 
 /** Identificativo univoco della sessione, generato sul dispositivo (UUID v4). */
+@Serializable
 @JvmInline
 value class SessionId(val value: String) {
     companion object {
@@ -14,6 +16,7 @@ value class SessionId(val value: String) {
     }
 }
 
+@Serializable
 enum class SessionState {
     DETECTED,
     AWAITING_USER_CONFIRMATION,
@@ -48,6 +51,7 @@ enum class SessionState {
             this == STOP_UNCERTAIN || this == SETTLEMENT_FAILED
 }
 
+@Serializable
 data class ParkingSession(
     val id: SessionId,
     val vehicleId: String?,

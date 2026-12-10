@@ -1,5 +1,6 @@
 package it.smartparking.core.operator
 
+import kotlinx.serialization.Serializable
 import kotlinx.datetime.Instant
 
 enum class BillingMode {
@@ -50,8 +51,10 @@ data class StopRequest(
     val stopAt: Instant,
 )
 
+@Serializable
 sealed interface OperatorResult {
     /** Il gestore ha confermato. [operatorSessionRef] è l'ID transazione del gestore. */
+    @Serializable
     data class Confirmed(
         val operatorSessionRef: String,
         /** Fine del periodo pagato (sosta a durata fissa) o null (sosta aperta). */
@@ -61,12 +64,15 @@ sealed interface OperatorResult {
     ) : OperatorResult
 
     /** Rifiuto esplicito: la sosta NON è attiva/estesa/chiusa. */
+    @Serializable
     data class Rejected(val code: String, val message: String) : OperatorResult
 
     /** Esito sconosciuto (timeout, rete): va riconciliato, mai presunto. */
+    @Serializable
     data class Unknown(val cause: String) : OperatorResult
 }
 
+@Serializable
 data class OperatorSessionStatus(
     val operatorSessionRef: String,
     val active: Boolean,

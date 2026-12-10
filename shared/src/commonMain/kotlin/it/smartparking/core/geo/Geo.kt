@@ -1,5 +1,6 @@
 package it.smartparking.core.geo
 
+import kotlinx.serialization.Serializable
 import kotlinx.datetime.Instant
 import kotlin.math.PI
 import kotlin.math.asin
@@ -9,6 +10,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** Coordinate WGS84 in gradi decimali. */
+@Serializable
 data class GeoPoint(val lat: Double, val lon: Double) {
     init {
         require(lat in -90.0..90.0) { "Latitudine non valida: $lat" }
@@ -21,6 +23,7 @@ data class GeoPoint(val lat: Double, val lon: Double) {
  * [accuracyMeters] è il raggio di incertezza orizzontale riportato dall'OS
  * (iOS `horizontalAccuracy`, Android `Location.getAccuracy()`, ~68% di confidenza).
  */
+@Serializable
 data class LocationFix(
     val point: GeoPoint,
     val accuracyMeters: Double,

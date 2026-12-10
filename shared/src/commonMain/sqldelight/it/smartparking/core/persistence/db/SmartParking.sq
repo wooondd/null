@@ -1,0 +1,126 @@
+-- Schema locale del dispositivo (cifrato con SQLCipher su iOS/Android).
+-- Contiene SOLO soste e comandi pendenti: nessuna traccia di percorso viene mai salvata.
+
+CREATE TABLE session (
+    id TEXT NOT NULL PRIMARY KEY,
+    vehicle_id TEXT,
+    state TEXT NOT NULL,
+    terminal INTEGER NOT NULL DEFAULT 0,
+    -- Istantanea JSON di ParkingSession dopo l'ultima transizione.
+    snapshot TEXT NOT NULL,
+    -- Numero di eventi applicati: controllo di concorrenza ottimistico.
+    version INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX session_open ON session(terminal, vehicle_id);
+
+-- Giornale append-only degli eventi (audit e contestazioni).
+CREATE TABLE session_event (
+    seq INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT NOT NULL REFERENCES session(id) ON DELETE CASCADE,
+    at INTEGER NOT NULL,
+    type TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    applied INTEGER NOT NULL,
+    resulting_state TEXT NOT NULL
+);
+
+CREATE INDEX session_event_by_session ON session_event(session_id, seq);
+
+-- Outbox transazionale: i comandi sono salvati nella stessa transazione della transizione
+-- che li genera, ed eseguiti (anche più volte) finché non sono marcati DONE.
+CREATE TABLE outbox (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT NOT NULL REFERENCES session(id) ON DELETE CASCADE,
+    dedup_key TEXT NOT NULL UNIQUE,
+    kind TEXT NOT NULL,
+    command TEXT NOT NULL,
+    status TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    next_attempt_at INTEGER NOT NULL,
+    last_error TEXT,
+    created_at INTEGER NOT NULL
+);
+
+CREATE INDEX outbox_due ON outbox(status, next_attempt_at, id);
+
+-- session -------------------------------------------------------------------
+
+insertSession:
+INSERT INTO session(id, vehicle_id, state, terminal, snapshot, version, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, 0, ?, ?);
+
+updateSession:
+UPDATE session SET state = ?, terminal = ?, snapshot = ?, version = version + 1, updated_at = ?
+WHERE id = ? AND version = ?;
+
+sessionById:
+SELECT * FROM session WHERE id = ?;
+
+openSessions:
+SELECT * FROM session WHERE terminal = 0 ORDER BY created_at;
+
+openSessionForVehicle:
+SELECT id FROM session WHERE terminal = 0 AND vehicle_id = ? AND state NOT IN ('DISCARDED', 'SETTLED') LIMIT 1;
+
+recentSessions:
+SELECT * FROM session ORDER BY created_at DESC LIMIT ?;
+
+changes:
+SELECT changes();
+
+-- session_event --------------------------------------------------------------
+
+insertEvent:
+INSERT INTO session_event(session_id, at, type, payload, applied, resulting_state)
+VALUES (?, ?, ?, ?, ?, ?);
+
+eventsForSession:
+SELECT * FROM session_event WHERE session_id = ? ORDER BY seq;
+
+-- outbox ---------------------------------------------------------------------
+
+insertOutbox:
+INSERT OR IGNORE INTO outbox(session_id, dedup_key, kind, command, status, next_attempt_at, created_at)
+VALUES (?, ?, ?, ?, 'PENDING', ?, ?);
+
+pendingOutbox:
+SELECT * FROM outbox WHERE status = 'PENDING' ORDER BY id;
+
+pendingOutboxForSession:
+SELECT * FROM outbox WHERE status = 'PENDING' AND session_id = ? ORDER BY id;
+
+markOutboxDone:
+UPDATE outbox SET status = 'DONE', attempts = attempts + 1, last_error = NULL WHERE id = ?;
+
+rescheduleOutbox:
+UPDATE outbox SET attempts = attempts + 1, next_attempt_at = ?, last_error = ? WHERE id = ?;
+
+markOutboxFailed:
+UPDATE outbox SET status = 'FAILED', attempts = attempts + 1, last_error = ? WHERE id = ?;
+
+nextOutboxSeq:
+SELECT COUNT(*) FROM outbox WHERE session_id = ?;
+
+-- conservazione ----------------------------------------------------------------
+
+deleteEventsOfTerminalBefore:
+DELETE FROM session_event WHERE session_id IN (
+    SELECT id FROM session WHERE terminal = 1 AND updated_at < ?
+);
+
+deleteOutboxOfTerminalBefore:
+DELETE FROM outbox WHERE session_id IN (
+    SELECT id FROM session WHERE terminal = 1 AND updated_at < ?
+);
+
+deleteSessionsBefore:
+DELETE FROM session WHERE terminal = 1 AND updated_at < ?;
+
+deleteAll {
+    DELETE FROM outbox;
+    DELETE FROM session_event;
+    DELETE FROM session;
+}

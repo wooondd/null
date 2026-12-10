@@ -136,6 +136,22 @@ tetto) è esplicitato all'utente in fase di configurazione.
 | Sessione aperta da > tetto | Il Reconciler server la chiude secondo policy e notifica. |
 | Doppio rilevamento | Una sola sessione aperta per veicolo; secondo rilevamento ignorato. |
 
+### Implementazione del recupero (modulo M4)
+
+- **Outbox transazionale**: nuovo stato, evento nel giornale e comandi da eseguire sono scritti
+  nella stessa transazione SQLite. Un comando è marcato eseguito nella stessa transazione in cui
+  se ne applica l'esito: se l'app muore in mezzo, al riavvio viene rieseguito con la **stessa chiave
+  di idempotenza** (nessuna sosta o addebito duplicato).
+- **Ordine**: i comandi verso gestore e PSP di una sessione sono eseguiti in sequenza; le notifiche
+  non sono mai bloccate da un comando in attesa di rete (l'utente viene avvisato anche offline).
+- **Riconciliazione all'avvio**: le soste in `STARTING`, `STOPPING`, `EXTENDING` o in uno stato
+  incerto senza comandi in coda ricevono una riconciliazione con il gestore.
+- **Backoff**: 2 s, 4 s, 8 s… fino a 5 min per i tentativi in assenza di rete.
+- **Tetto di spesa**: verificato con un anticipo pari all'intervallo di supervisione (default 5 min),
+  così la sosta viene chiusa prima di superarlo.
+- **Conservazione**: le soste concluse e il loro giornale vengono eliminati dopo il periodo di
+  conservazione; la cancellazione account svuota l'intero database locale.
+
 ## 7. Schermate (Fase 2–3)
 
 1. Onboarding · 2. Accesso · 3. Configurazione auto · 4. Pagamenti · 5. Permessi posizione ·

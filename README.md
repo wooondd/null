@@ -29,6 +29,9 @@ shared/   Core di dominio Kotlin Multiplatform (iOS, Android, backend)
   session/    macchina a stati della sosta + politica di avvio
   safety/     tetti di durata/spesa, rinnovi, promemoria
   operator/   interfaccia gestore + gestore SIMULATO
+  payment/    interfaccia di addebito + pagamento SIMULATO
+  persistence/ archivio SQLDelight: istantanee, giornale eventi, outbox
+  runtime/    esecuzione dei comandi, ripetizioni, recupero dopo crash/riavvio
 docs/     progettazione
 ```
 

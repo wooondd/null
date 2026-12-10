@@ -23,6 +23,11 @@ data class UnattendedPolicy(
     val extensionMargin: Duration = 5.minutes,
     /** Chiude la sosta alla fine dell'orario a pagamento (consigliato: nessun rischio di multa). */
     val stopAtPaidWindowEnd: Boolean = true,
+    /**
+     * Intervallo massimo tra due valutazioni. Il tetto di spesa è verificato in anticipo di
+     * questo intervallo, così la valutazione successiva non arriva mai a tetto già superato.
+     */
+    val supervisionInterval: Duration = 5.minutes,
 ) {
     init {
         require(maxDuration.isPositive() && maxSpendCents > 0)
@@ -55,7 +60,8 @@ class SessionSupervisor(private val policy: UnattendedPolicy) {
         }
         // 2. Tetti di sicurezza.
         if (now - start >= maxDuration) return SessionEvent.AutoStop(AutoStopReason.MAX_DURATION_REACHED, now)
-        if (accrued >= policy.maxSpendCents) return SessionEvent.AutoStop(AutoStopReason.MAX_SPEND_REACHED, now)
+        val accruedAtNextCheck = calc.quote(start, now + policy.supervisionInterval).amountCents
+        if (accrued >= policy.maxSpendCents || accruedAtNextCheck > policy.maxSpendCents) return SessionEvent.AutoStop(AutoStopReason.MAX_SPEND_REACHED, now)
 
         // 3. Rinnovo della frazione (sosta a durata fissa).
         if (caps.billingMode == BillingMode.FIXED_DURATION && s.state != SessionState.ACTIVE_EXTENSION_FAILED) {
