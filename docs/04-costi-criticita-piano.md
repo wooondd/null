@@ -46,7 +46,8 @@
 | M4 Persistenza eventi + outbox transazionale (SQLDelight), runtime, recupero dopo crash, pagamento simulato | ✅ implementato + test (driver JVM; driver SQLCipher nei moduli app) |
 | M5 App Android: adattatori sensori, servizio in primo piano, SQLCipher, notifiche, UI Compose | ✅ compila + lint pulito; da provare su dispositivo (vedi `06-app-android.md`) |
 | M6 App iOS: adattatori CoreLocation/CoreMotion/CarPlay, UI SwiftUI, Live Activity | da fare (richiede macOS/Xcode) |
-| M7 Backend Ktor: auth, sessioni, zone, pagamenti simulati | ⏭ prossimo |
+| M7 Backend Ktor: auth, sessioni, zone, pagamenti simulati | ✅ implementato + 26 test d'integrazione su PostgreSQL/PostGIS (vedi `07-backend.md`) |
+| M7b Client backend nell'app (sostituisce il gestore simulato locale) | ⏭ prossimo |
 | M8 Notifiche push e diagnostica di salute | da fare |
 
 ### Fase 3 — Integrazione reale

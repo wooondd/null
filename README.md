@@ -18,6 +18,7 @@ lasciando sempre all'utente il controllo su pagamenti e privacy.
 | [04 — Costi, criticità, piano](docs/04-costi-criticita-piano.md) | Rischi, stime, piano per fasi e stato dei moduli |
 | [05 — Limitazioni tecniche](docs/05-limitazioni-tecniche.md) | Registro delle limitazioni note |
 | [06 — App Android](docs/06-app-android.md) | Funzionamento in background, sicurezza, schermate, prova manuale |
+| [07 — Backend](docs/07-backend.md) | API, garanzie su soste e pagamenti, riconciliatore, privacy, test |
 
 ## Struttura
 
@@ -37,6 +38,7 @@ androidApp/ App Android (Kotlin, Jetpack Compose)
   monitoring/    sensori, servizio in primo piano, geofence, Bluetooth, WorkManager
   notifications/ notifiche e azioni rapide
   ui/            schermate Compose
+backend/  Server Ktor + PostgreSQL/PostGIS: accesso, soste autorevoli, zone firmate, pagamenti (simulati)
 docs/     progettazione
 ```
 
@@ -45,6 +47,8 @@ docs/     progettazione
 ```bash
 ./gradlew :shared:jvmTest                 # test del core
 ./gradlew :androidApp:assembleDebug       # APK Android (richiede Android SDK, `sdk.dir` in local.properties)
+./gradlew :backend:test                   # test del backend (richiede PostgreSQL + PostGIS, vedi docs/07)
+./gradlew :backend:run                    # avvio locale (variabili in backend/.env.example)
 ```
 
 Il framework iOS si compila su macOS con `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64 -PenableIos=true`.

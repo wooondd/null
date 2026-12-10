@@ -16,3 +16,27 @@ jobs:
         run: ./gradlew :shared:jvmTest :shared:testDebugUnitTest --console=plain
       - name: Build e lint dell'app Android
         run: ./gradlew :androidApp:assembleDebug :androidApp:lintDebug --console=plain
+
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: smartparking
+          POSTGRES_PASSWORD: smartparking
+          POSTGRES_DB: smartparking_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U smartparking" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Estensione PostGIS
+        run: PGPASSWORD=smartparking psql -h localhost -U smartparking -d smartparking_test -c "CREATE EXTENSION IF NOT EXISTS postgis"
+      - name: Test di integrazione del backend (PostgreSQL + PostGIS)
+        run: ./gradlew :backend:test --console=plain
