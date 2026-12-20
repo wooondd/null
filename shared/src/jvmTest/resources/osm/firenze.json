@@ -1,0 +1,258 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-05-31T22:37:44Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "way",
+  "id": 30030399,
+  "bounds": {
+    "minlat": 43.7674703,
+    "minlon": 11.2561460,
+    "maxlat": 43.7677707,
+    "maxlon": 11.2565149
+  },
+  "geometry": [
+    { "lat": 43.7677182, "lon": 11.2565149 },
+    { "lat": 43.7677707, "lon": 11.2561775 },
+    { "lat": 43.7677015, "lon": 11.2561531 },
+    { "lat": 43.7676647, "lon": 11.2561460 },
+    { "lat": 43.7676251, "lon": 11.2561495 },
+    { "lat": 43.7676009, "lon": 11.2561543 },
+    { "lat": 43.7675759, "lon": 11.2561652 },
+    { "lat": 43.7675575, "lon": 11.2561831 },
+    { "lat": 43.7675320, "lon": 11.2562198 },
+    { "lat": 43.7675043, "lon": 11.2563134 },
+    { "lat": 43.7674703, "lon": 11.2564313 },
+    { "lat": 43.7677182, "lon": 11.2565149 }
+  ],
+  "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "fee": "yes",
+    "parking": "surface"
+  }
+},
+{
+  "type": "way",
+  "id": 95512045,
+  "bounds": {
+    "minlat": 43.7702554,
+    "minlon": 11.2526684,
+    "maxlat": 43.7705669,
+    "maxlon": 11.2527584
+  },
+  "geometry": [
+    { "lat": 43.7705669, "lon": 11.2526722 },
+    { "lat": 43.7705664, "lon": 11.2527584 },
+    { "lat": 43.7702554, "lon": 11.2527547 },
+    { "lat": 43.7702560, "lon": 11.2526684 },
+    { "lat": 43.7705669, "lon": 11.2526722 }
+  ],
+  "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "fee": "yes",
+    "parking": "surface"
+  }
+},
+{
+  "type": "way",
+  "id": 113039238,
+  "bounds": {
+    "minlat": 43.7746833,
+    "minlon": 11.2594822,
+    "maxlat": 43.7752285,
+    "maxlon": 11.2601386
+  },
+  "geometry": [
+    { "lat": 43.7752285, "lon": 11.2598637 },
+    { "lat": 43.7751096, "lon": 11.2601386 },
+    { "lat": 43.7748356, "lon": 11.2599060 },
+    { "lat": 43.7746833, "lon": 11.2597134 },
+    { "lat": 43.7748201, "lon": 11.2594822 },
+    { "lat": 43.7752285, "lon": 11.2598637 }
+  ],
+  "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "fee": "yes",
+    "parking": "surface"
+  }
+},
+{
+  "type": "way",
+  "id": 605904798,
+  "bounds": {
+    "minlat": 43.7771470,
+    "minlon": 11.2484706,
+    "maxlat": 43.7776389,
+    "maxlon": 11.2488967
+  },
+  "geometry": [
+    { "lat": 43.7776139, "lon": 11.2488841 },
+    { "lat": 43.7776071, "lon": 11.2488967 },
+    { "lat": 43.7774730, "lon": 11.2488711 },
+    { "lat": 43.7771974, "lon": 11.2488257 },
+    { "lat": 43.7771817, "lon": 11.2488106 },
+    { "lat": 43.7771661, "lon": 11.2487879 },
+    { "lat": 43.7771470, "lon": 11.2487486 },
+    { "lat": 43.7771649, "lon": 11.2486863 },
+    { "lat": 43.7771643, "lon": 11.2486646 },
+    { "lat": 43.7771718, "lon": 11.2486418 },
+    { "lat": 43.7772144, "lon": 11.2486162 },
+    { "lat": 43.7774633, "lon": 11.2484871 },
+    { "lat": 43.7774870, "lon": 11.2484764 },
+    { "lat": 43.7775028, "lon": 11.2484706 },
+    { "lat": 43.7775288, "lon": 11.2484773 },
+    { "lat": 43.7775598, "lon": 11.2485067 },
+    { "lat": 43.7775800, "lon": 11.2485469 },
+    { "lat": 43.7776389, "lon": 11.2487649 },
+    { "lat": 43.7776139, "lon": 11.2488841 }
+  ],
+  "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "capacity": "36",
+    "capacity:disabled": "1",
+    "fee": "yes",
+    "lit": "yes",
+    "name": "P1",
+    "parking": "surface",
+    "supervised": "no",
+    "surface": "sett"
+  }
+},
+{
+  "type": "way",
+  "id": 780244823,
+  "bounds": {
+    "minlat": 43.7673118,
+    "minlon": 11.2576616,
+    "maxlat": 43.7675726,
+    "maxlon": 11.2579771
+  },
+  "geometry": [
+    { "lat": 43.7675648, "lon": 11.2577556 },
+    { "lat": 43.7673499, "lon": 11.2576616 },
+    { "lat": 43.7673118, "lon": 11.2578372 },
+    { "lat": 43.7674676, "lon": 11.2578953 },
+    { "lat": 43.7674549, "lon": 11.2579548 },
+    { "lat": 43.7675726, "lon": 11.2579771 },
+    { "lat": 43.7675648, "lon": 11.2577556 }
+  ],
+  "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "fee": "yes",
+    "parking": "surface"
+  }
+},
+{
+  "type": "way",
+  "id": 1357819092,
+  "bounds": {
+    "minlat": 43.7761151,
+    "minlon": 11.2525464,
+    "maxlat": 43.7770772,
+    "maxlon": 11.2538441
+  },
+  "geometry": [
+    { "lat": 43.7770772, "lon": 11.2532721 },
+    { "lat": 43.7769108, "lon": 11.2529152 },
+    { "lat": 43.7769061, "lon": 11.2529050 },
+    { "lat": 43.7767340, "lon": 11.2525464 },
+    { "lat": 43.7766301, "lon": 11.2526420 },
+    { "lat": 43.7765612, "lon": 11.2527055 },
+    { "lat": 43.7765487, "lon": 11.2527170 },
+    { "lat": 43.7764200, "lon": 11.2528356 },
+    { "lat": 43.7762893, "lon": 11.2529559 },
+    { "lat": 43.7762198, "lon": 11.2530199 },
+    { "lat": 43.7761151, "lon": 11.2531164 },
+    { "lat": 43.7762640, "lon": 11.2534264 },
+    { "lat": 43.7762811, "lon": 11.2534620 },
+    { "lat": 43.7764645, "lon": 11.2538441 },
+    { "lat": 43.7765219, "lon": 11.2537841 },
+    { "lat": 43.7765689, "lon": 11.2537480 },
+    { "lat": 43.7766305, "lon": 11.2536913 },
+    { "lat": 43.7766564, "lon": 11.2536674 },
+    { "lat": 43.7767076, "lon": 11.2536202 },
+    { "lat": 43.7767733, "lon": 11.2535598 },
+    { "lat": 43.7769035, "lon": 11.2534399 },
+    { "lat": 43.7769222, "lon": 11.2534227 },
+    { "lat": 43.7770772, "lon": 11.2532721 }
+  ],
+  "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "capacity": "175",
+    "capacity:disabled": "no",
+    "covered": "yes",
+    "fee": "yes",
+    "layer": "-1",
+    "level": "-1",
+    "park_ride": "no",
+    "parking": "underground"
+  }
+},
+{
+  "type": "way",
+  "id": 1377469927,
+  "bounds": {
+    "minlat": 43.7753560,
+    "minlon": 11.2470964,
+    "maxlat": 43.7760781,
+    "maxlon": 11.2490883
+  },
+  "geometry": [
+    { "lat": 43.7755650, "lon": 11.2470964 },
+    { "lat": 43.7753795, "lon": 11.2471765 },
+    { "lat": 43.7753560, "lon": 11.2486904 },
+    { "lat": 43.7757324, "lon": 11.2488134 },
+    { "lat": 43.7758867, "lon": 11.2490450 },
+    { "lat": 43.7759178, "lon": 11.2490883 },
+    { "lat": 43.7760781, "lon": 11.2489972 },
+    { "lat": 43.7758910, "lon": 11.2481987 },
+    { "lat": 43.7758504, "lon": 11.2480423 },
+    { "lat": 43.7756227, "lon": 11.2471296 },
+    { "lat": 43.7755650, "lon": 11.2470964 }
+  ],
+  "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "bicycle": "yes",
+    "capacity": "880",
+    "capacity:charging": "12",
+    "capacity:disabled": "17",
+    "capacity:private": "270",
+    "capacity:rotation": "572",
+    "capacity:scooter": "140",
+    "capacity:women": "6",
+    "contact:city": "Firenze",
+    "contact:housenumber": "13",
+    "contact:postcode": "50123",
+    "contact:street": "Piazza della Stazione",
+    "covered": "yes",
+    "fee": "yes",
+    "layer": "-1",
+    "level": "-1;-3;-4",
+    "maxheight": "2.05",
+    "maxstay": "unlimited",
+    "opening_hours": "24/7",
+    "operator": "Firenze Parcheggi",
+    "park_ride": "train",
+    "parking": "underground",
+    "payment:bancomat": "yes",
+    "payment:cash": "yes",
+    "payment:credit_cards": "yes",
+    "phone": "+39 055 50 30 22 09",
+    "surveillance": "indoor"
+  }
+}
+
+  ]
+}

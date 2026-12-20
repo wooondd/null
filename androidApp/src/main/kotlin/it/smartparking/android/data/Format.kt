@@ -10,7 +10,13 @@ object Format {
 
     fun euro(cents: Long): String {
         val abs = kotlin.math.abs(cents)
-        return (if (cents < 0) "-" else "") + "€ ${abs / 100},${(abs % 100).toString().padStart(2, '0')}"
+        return (if (cents < 0) "-" else "") + "${abs / 100},${(abs % 100).toString().padStart(2, '0')} €"
+    }
+
+    /** Cronometro della sosta: "0:42:07". */
+    fun clock(d: Duration): String {
+        val s = d.inWholeSeconds.coerceAtLeast(0)
+        return "${s / 3600}:${((s / 60) % 60).toString().padStart(2, '0')}:${(s % 60).toString().padStart(2, '0')}"
     }
 
     fun rate(centsPerHour: Long) = "${euro(centsPerHour)}/h"

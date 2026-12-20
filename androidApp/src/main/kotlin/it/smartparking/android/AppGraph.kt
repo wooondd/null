@@ -2,6 +2,8 @@ package it.smartparking.android
 
 import android.content.Context
 import it.smartparking.android.data.AppSettings
+import it.smartparking.android.data.OsmZoneDownloader
+import it.smartparking.android.data.TripJournal
 import it.smartparking.android.data.ZoneRepository
 import it.smartparking.android.monitoring.MonitoringEngine
 import it.smartparking.android.notifications.AndroidNotifier
@@ -48,6 +50,8 @@ class AppGraph(val context: Context) {
 
     val settings = AppSettings(context)
     val zones = ZoneRepository(context)
+    val journal = TripJournal(context)
+    val osm = OsmZoneDownloader(zones)
 
     val connection = ConnectionSettings(context)
 
@@ -166,6 +170,7 @@ class AppGraph(val context: Context) {
         backend.disconnect()
         connection.clear()
         simPrefs.edit().clear().commit()
+        journal.clear()
         store.wipe()
         zones.deleteDownloaded()
         settings.clear()

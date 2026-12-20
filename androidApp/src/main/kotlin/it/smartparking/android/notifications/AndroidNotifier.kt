@@ -14,6 +14,8 @@ import androidx.core.content.ContextCompat
 import it.smartparking.android.AppGraph
 import it.smartparking.android.R
 import it.smartparking.android.data.Format
+import it.smartparking.android.data.ParkedCar
+import it.smartparking.core.session.DiscardReason
 import it.smartparking.android.ui.MainActivity
 import it.smartparking.core.runtime.Notifier
 import it.smartparking.core.session.NotificationKind
@@ -116,6 +118,31 @@ class AndroidNotifier(private val context: Context, private val g: AppGraph) : N
             NotificationKind.PAYMENT_FAILED -> "Pagamento non riuscito" to
                 "L'addebito della sosta non è andato a buon fine (${n.detail}). Aggiorna il metodo di pagamento."
         }
+    }
+
+    /** Parcheggio rilevato ma sosta non avviata: mai in silenzio, l'utente può sempre agire. */
+    fun parkingWithoutSession(car: ParkedCar, reason: DiscardReason) {
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return
+        val (title, body) = when (reason) {
+            DiscardReason.OUTSIDE_PAID_ZONE -> "Hai parcheggiato" to
+                "Qui non conosciamo strisce blu, quindi nessuna sosta è partita.\nSe è una zona a pagamento, apri l'app: puoi avviare la sosta (o simularla)."
+            DiscardReason.NO_PAYMENT_MANDATE -> "Hai parcheggiato · sosta non avviata" to
+                "Per avviare le soste attiva il pagamento (simulato) nella sezione Pagamenti, poi avvia la sosta dall'app."
+            DiscardReason.NO_PAID_PERIOD_AHEAD -> "Hai parcheggiato" to "In questo orario la sosta è gratuita: non serve pagare."
+            else -> "Hai parcheggiato" to "La sosta non è stata avviata. Apri l'app per i dettagli."
+        }
+        val n = NotificationCompat.Builder(context, CH_ACTION)
+            .setSmallIcon(R.drawable.ic_stat_parking)
+            .setContentTitle(if (g.simulationMode) "$title · SIMULAZIONE" else title)
+            .setContentText(body.lineSequence().first())
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setAutoCancel(true)
+            .setContentIntent(PendingIntent.getActivity(context, 7, Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE))
+            .build()
+        NotificationManagerCompat.from(context).notify("parked", 3, n)
     }
 
     private fun openSession(s: ParkingSession): PendingIntent = PendingIntent.getActivity(

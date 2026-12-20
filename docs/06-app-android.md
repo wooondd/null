@@ -50,6 +50,51 @@ durante una sosta, alla riapertura la sosta è ancora chiudibile (come presso un
 
 **Non ancora presenti:** accesso con Apple/Google e pagamento reale (Fase 3).
 
+## Alpha 0.3.0: interfaccia a mappa e parcheggi reali
+
+**Schermata principale stile navigatore.** Mappa a tutto schermo (osmdroid, tile CARTO Voyager e
+Dark Matter su dati OpenStreetMap) con le zone a pagamento conosciute, la posizione e un segnaposto
+giallo "P" dove l'app ha rilevato l'auto parcheggiata. In basso un pannello con un solo stato e
+un'azione principale per volta:
+
+| Stato | Cosa mostra |
+|---|---|
+| Pronto | "Dove parcheggi oggi?", Avvia sosta qui, quante zone note ci sono entro 1 km |
+| In viaggio / fermo nel traffico | conferma che il rilevamento funziona; nessuna sosta parte ai semafori |
+| Auto parcheggiata | dove e quando, esito (es. "Nessuna zona a pagamento nota qui"), Simula una sosta qui / Non devo pagare |
+| Da confermare | zona proposta, Conferma la zona |
+| Sosta attiva | cronometro grande, importo e tariffa, Termina / Dettagli |
+| Sei tornato? | come sopra, con l'invito a chiudere |
+
+In alto restano sempre visibili lo stato dell'app (tocca per la diagnostica con "Risolvi") e il
+contrassegno **DEMO**. Font Nunito (licenza OFL, in `assets/licenses`), tema chiaro e scuro.
+Le schermate si rigenerano senza telefono con
+`./gradlew :androidApp:testDebugUnitTest --tests '*HomeScreenshotTest*'` (Robolectric + Roborazzi,
+immagini in `androidApp/build/outputs/roborazzi/`; la mappa vi è sostituita da un disegno).
+
+**Perché nella 0.2.0 la sosta non partiva.** Il parcheggio veniva rilevato, ma fuori da ogni zona
+conosciuta (o senza metodo di pagamento) la politica di avvio scartava la sosta **senza dirlo**.
+Ora ogni parcheggio rilevato viene registrato (segnaposto sulla mappa), l'esito è sempre
+notificato ("Hai parcheggiato… nessuna zona a pagamento nota qui") e in simulazione si può provare
+la sosta in quel punto con **Simula una sosta qui**. In Impostazioni → *Diario del rilevamento*
+c'è la cronologia di cosa l'app ha capito (guida, sosta, discesa, rientro), solo sul telefono.
+
+**Parcheggi reali da OpenStreetMap** (Impostazioni → *Parcheggi reali*, disattivato di default;
+la schermata principale lo propone). L'app interroga Overpass per il riquadro attorno a sé e
+importa:
+- strade con sosta a pagamento (`parking:*:fee`/`condition=ticket`, anche lo schema vecchio
+  `parking:condition:*`), come corridoio di 12 m per lato;
+- parcheggi a raso `amenity=parking` con `fee=yes`; esclusi interrati, multipiano, privati e
+  riservati ai clienti.
+
+La tariffa è quella mappata (`charge`) se c'è; altrimenti una **tariffa indicativa per città**
+(Roma 1,20 €/h, Milano 2,00, Torino 1,70, Bologna 1,80; fonte: sicurauto.it, 2026) oppure
+1,50 €/h "stimata". Gli orari sono quelli mappati (`fee:conditional`) o, in mancanza,
+lun–sab 8–20. Ogni zona mostra la nota sull'origine dei dati. **Sono dati dimostrativi:** non
+sostituiscono il cartello e i costi non sono reali (nessun pagamento parte).
+Google Maps non è utilizzabile (i termini vietano di salvarne i dati) e le app dei gestori non
+espongono dati riutilizzabili.
+
 ## Limitazioni specifiche Android
 
 | ID | Limitazione | Gestione |
@@ -66,14 +111,16 @@ durante una sosta, alla riapertura la sosta è ancora chiudibile (come presso un
    sul telefono e consenti l'installazione da origini sconosciute). Lascia **Impostazioni →
    Collegamento** su *Simulazione sul telefono*.
 2. Completa l'onboarding, aggiungi un veicolo e associa il Bluetooth dell'auto.
-3. In **Pagamenti** attiva il metodo simulato; in **Impostazioni** crea una zona DEMO.
+3. In **Pagamenti** attiva il metodo simulato; consenti il download dei **parcheggi reali**
+   (o, dove OpenStreetMap non ne ha, crea una zona DEMO).
 4. Guida, parcheggia, spegni l'auto e allontanati a piedi: arriva la notifica di conferma zona
    (la zona DEMO non è verificata, quindi l'app chiede sempre conferma).
 5. Conferma: notifica "SOSTA ATTIVA · SIMULAZIONE". Torna all'auto: "La tua sosta è terminata?".
 
 ### Prova senza guidare
 
-Con l'app aperta: **Avvia sosta manualmente** dalla dashboard (serve una zona DEMO attorno a te),
+Con l'app aperta: **Avvia sosta qui** dalla schermata principale (in simulazione, se non ci sono zone
+note attorno a te, viene creata una zona dimostrativa),
 scegli la zona, attendi la conferma, poi chiudi la sosta dal dettaglio. Utile per verificare
 schermate, notifiche, importi e storico prima della prova in auto.
 

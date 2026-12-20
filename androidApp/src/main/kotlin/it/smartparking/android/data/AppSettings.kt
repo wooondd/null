@@ -35,6 +35,8 @@ data class SettingsState(
     val maxSpendCents: Long,
     val stopAtPaidWindowEnd: Boolean,
     val retentionDays: Int,
+    /** Consenso a scaricare i parcheggi da OpenStreetMap per l'area attorno al telefono. */
+    val osmEnabled: Boolean,
 ) {
     val defaultVehicle: Vehicle? get() = vehicles.firstOrNull { it.isDefault } ?: vehicles.firstOrNull()
     val monitoringActive: Boolean get() = monitoringConsent && monitoringEnabled
@@ -72,6 +74,7 @@ class AppSettings(context: Context) {
         maxSpendCents = prefs.getLong("max_spend_cents", 1_000),
         stopAtPaidWindowEnd = prefs.getBoolean("stop_at_paid_end", true),
         retentionDays = prefs.getInt("retention_days", 395),
+        osmEnabled = prefs.getBoolean("osm_enabled", false),
     )
 
     fun update(block: SettingsEditor.() -> Unit) {
@@ -100,6 +103,7 @@ class AppSettings(context: Context) {
         fun maxDurationMinutes(v: Int) { e.putInt("max_duration_min", v) }
         fun maxSpendCents(v: Long) { e.putLong("max_spend_cents", v) }
         fun stopAtPaidWindowEnd(v: Boolean) { e.putBoolean("stop_at_paid_end", v) }
+        fun osmEnabled(v: Boolean) { e.putBoolean("osm_enabled", v) }
         fun vehicles(transform: (List<Vehicle>) -> List<Vehicle>) {
             var list = transform(cur.vehicles)
             if (list.isNotEmpty() && list.none { it.isDefault }) list = list.mapIndexed { i, v -> v.copy(isDefault = i == 0) }

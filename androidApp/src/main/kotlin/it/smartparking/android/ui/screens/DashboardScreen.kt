@@ -3,32 +3,17 @@ package it.smartparking.android.ui.screens
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Payment
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import it.smartparking.android.AppGraph
@@ -50,18 +34,20 @@ import it.smartparking.android.monitoring.Signals
 import it.smartparking.android.ui.Health
 import it.smartparking.android.ui.HealthAction
 import it.smartparking.android.ui.HealthLevel
-import it.smartparking.android.ui.SectionCard
-import it.smartparking.android.ui.SimulationBanner
 import it.smartparking.android.ui.StatusDot
 import it.smartparking.android.ui.color
 import it.smartparking.android.ui.label
 import it.smartparking.android.ui.observe
 import it.smartparking.core.detection.DetectionPhase
+import it.smartparking.core.geo.GeoPoint
+import it.smartparking.core.geo.LocationFix
 import it.smartparking.core.session.ParkingSession
+import it.smartparking.core.session.SessionEvent
+import it.smartparking.core.session.SessionId
 import it.smartparking.core.session.SessionState
+import it.smartparking.core.tariff.TariffCalculator
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 
 @Composable
 fun DashboardScreen(g: AppGraph, nav: NavController) {
@@ -69,159 +55,198 @@ fun DashboardScreen(g: AppGraph, nav: NavController) {
     val scope = rememberCoroutineScope()
     val settings by g.settings.state.collectAsState()
     val phase by g.engine.phase.collectAsState()
+    val parked by g.journal.parked.collectAsState()
     val open by g.observe(emptyList<ParkingSession>()) { runtime.openSessions() }
-    val recent by g.observe(emptyList<ParkingSession>()) { store.recentSessions(100) }
     val health by g.observe(emptyList()) { Health.check(ctx, this) }
-    var showHealth by remember { mutableStateOf(false) }
+    val revision by g.revision.collectAsState()
+    var here by remember { mutableStateOf<GeoPoint?>(null) }
+    var now by remember { mutableStateOf(g.clock.now()) }
     var message by remember { mutableStateOf<String?>(null) }
+    var osmBusy by remember { mutableStateOf(false) }
+    var showHealth by remember { mutableStateOf(false) }
+    var askOsm by remember { mutableStateOf(false) }
 
-    val now = g.clock.now()
-    val tz = TimeZone.currentSystemDefault()
-    val month = now.toLocalDateTime(tz).let { it.year to it.monthNumber }
-    val monthSpend = recent.filter { it.state == SessionState.SETTLED }
-        .filter { (it.startAt ?: it.parkedAt).toLocalDateTime(tz).let { d -> d.year to d.monthNumber } == month }
-        .sumOf { it.settledAmountCents ?: 0 }
+    LaunchedEffect(Unit) { while (true) { now = g.clock.now(); delay(1_000) } }
 
-    fun runAction(a: HealthAction) {
-        when (a) {
-            HealthAction.OPEN_VEHICLES -> nav.navigate("vehicles")
-            HealthAction.OPEN_PAYMENTS -> nav.navigate("payments")
-            HealthAction.OPEN_PRIVACY -> nav.navigate("settings")
-            HealthAction.OPEN_PERMISSIONS, HealthAction.OPEN_APP_SETTINGS -> ctx.startActivity(
-                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")),
-            )
-            HealthAction.OPEN_BATTERY_SETTINGS -> ctx.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-        }
-    }
-
-    fun manualStart() {
+    fun downloadOsm(point: GeoPoint, force: Boolean) {
+        osmBusy = true
         scope.launch {
-            if (!MonitoringScheduler.hasLocationPermission(ctx)) { message = "Serve il permesso di posizione"; return@launch }
-            val loc = CurrentLocation.get(ctx)
-            if (loc == null) { message = "Posizione non disponibile: riprova all'aperto o paga al parcometro"; return@launch }
-            message = when (val r = g.engine.manualStart(Signals.fix(loc))) {
-                is ManualStartResult.NeedsZoneChoice -> { nav.navigate("session/${r.sessionId.value}"); null }
-                is ManualStartResult.AlreadyOpen -> { nav.navigate("session/${r.sessionId.value}"); null }
-                ManualStartResult.NoPaidZoneNearby -> "Nessuna zona a pagamento nota in questo punto. Verifica la segnaletica e usa il parcometro."
-                ManualStartResult.NoVehicle -> "Registra prima un veicolo"
-            }
-            MonitoringScheduler.sync(ctx, g)
+            message = try {
+                val r = g.osm.download(point, force)
+                g.bump()
+                if (r.zones == 0) "OpenStreetMap non ha ancora parcheggi a pagamento mappati in quest'area." else null
+            } catch (e: Exception) { e.message }
+            osmBusy = false
         }
     }
 
-    Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Smart Parking", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            IconButton(onClick = { nav.navigate("history") }) { Icon(Icons.Default.History, "Storico") }
-            IconButton(onClick = { nav.navigate("payments") }) { Icon(Icons.Default.Payment, "Pagamenti") }
-            IconButton(onClick = { nav.navigate("vehicles") }) { Icon(Icons.Default.DirectionsCar, "Veicoli") }
-            IconButton(onClick = { nav.navigate("settings") }) { Icon(Icons.Default.Settings, "Impostazioni") }
-        }
-        if (g.simulationMode) SimulationBanner()
+    // Posizione all'apertura: centra la mappa e, se consentito, scarica i parcheggi dell'area se mancano.
+    LaunchedEffect(settings.osmEnabled) {
+        if (!MonitoringScheduler.hasLocationPermission(ctx)) return@LaunchedEffect
+        val l = CurrentLocation.get(ctx) ?: return@LaunchedEffect
+        val p = GeoPoint(l.latitude, l.longitude)
+        here = p
+        if (settings.osmEnabled && !g.osm.hasDataFor(p)) downloadOsm(p, force = false)
+    }
 
-        // Stato del sistema: l'utente deve capire subito se l'app funziona.
-        val overall = Health.overall(health)
-        SectionCard(Modifier.clickable { showHealth = !showHealth }) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                StatusDot(overall.color())
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    when (overall) {
-                        HealthLevel.OK -> "Tutto funziona"
-                        HealthLevel.WARNING -> "Funziona con limitazioni"
-                        HealthLevel.ERROR -> "Avvio automatico non disponibile"
-                    },
-                    style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f),
-                )
-                Text(if (showHealth) "Nascondi" else "Dettagli", style = MaterialTheme.typography.labelLarge)
+    suspend fun currentFix(): LocationFix? {
+        if (!MonitoringScheduler.hasLocationPermission(ctx)) { message = "Serve il permesso di posizione"; return null }
+        return CurrentLocation.get(ctx)?.let { Signals.fix(it) } ?: run { message = "Posizione non disponibile: riprova all'aperto"; null }
+    }
+
+    fun handle(r: ManualStartResult) {
+        message = when (r) {
+            is ManualStartResult.NeedsZoneChoice -> { nav.navigate("session/${r.sessionId.value}"); null }
+            is ManualStartResult.AlreadyOpen -> { nav.navigate("session/${r.sessionId.value}"); null }
+            ManualStartResult.NoPaidZoneNearby -> "Nessuna zona a pagamento nota qui. Controlla il cartello e usa il parcometro."
+            ManualStartResult.NoVehicle -> "Aggiungi prima la tua auto (sezione Auto)."
+        }
+    }
+
+    val actions = HomeActions(
+        onStartHere = {
+            scope.launch {
+                message = null
+                val fix = currentFix() ?: return@launch
+                var r = g.engine.manualStart(fix)
+                // Versione demo: dove non conosciamo zone si può comunque provare la sosta.
+                if (r == ManualStartResult.NoPaidZoneNearby && g.simulationMode) r = g.engine.simulateHere(fix)
+                handle(r)
+                MonitoringScheduler.sync(ctx, g)
             }
-            AnimatedVisibility(showHealth) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        },
+        onSimulateHere = {
+            scope.launch {
+                val car = parked
+                val fix = car?.let { LocationFix(GeoPoint(it.lat, it.lon), it.accuracyMeters, it.at) } ?: currentFix() ?: return@launch
+                handle(g.engine.simulateHere(fix))
+                MonitoringScheduler.sync(ctx, g)
+            }
+        },
+        onDismissParked = { g.journal.setParked(null) },
+        onOpenSession = { nav.navigate("session/$it") },
+        onEndSession = { id -> scope.launch { g.dispatch(SessionId(id), SessionEvent.UserConfirmedEnd(g.clock.now())) } },
+        onDownloadOsm = {
+            val p = here
+            when {
+                !settings.osmEnabled -> askOsm = true
+                p == null -> message = "Posizione non disponibile"
+                else -> downloadOsm(p, force = true)
+            }
+        },
+        onHealth = { showHealth = true },
+        onNavigate = { nav.navigate(it) },
+    )
+
+    val overall = Health.overall(health)
+    val state = HomeState(
+        health = overall,
+        healthText = when {
+            !settings.monitoringActive -> "Rilevamento spento"
+            overall == HealthLevel.OK -> "Tutto pronto"
+            overall == HealthLevel.WARNING -> "Funziona con limitazioni"
+            else -> "Serve un'azione"
+        },
+        simulation = g.simulationMode,
+        mode = homeMode(g, open.firstOrNull(), phase, parked, now),
+        zones = remember(revision) { g.zones.zones },
+        parked = parked,
+        center = here,
+        nearbyZones = remember(revision, here) {
+            here?.let { p -> g.zones.nearby(p, 1_000.0).size } ?: 0
+        },
+        osmEnabled = settings.osmEnabled,
+        osmBusy = osmBusy,
+        vehicleLabel = settings.defaultVehicle?.let { "${it.name} · ${it.plate}" },
+        message = message,
+    )
+    HomeContent(state, actions)
+
+    if (askOsm) {
+        AlertDialog(
+            onDismissRequest = { askOsm = false },
+            title = { Text("Parcheggi reali da OpenStreetMap") },
+            text = {
+                Text(
+                    "Scarichiamo strade con sosta a pagamento e parcheggi a raso dalla mappa libera OpenStreetMap. " +
+                        "Al servizio inviamo solo un riquadro di circa 13 km attorno a te, mai la posizione esatta.\n\n" +
+                        "Le tariffe sono quelle mappate o indicative: verifica sempre il cartello.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    askOsm = false
+                    g.settings.update { osmEnabled(true) }
+                    here?.let { downloadOsm(it, force = true) }
+                }) { Text("Scarica") }
+            },
+            dismissButton = { TextButton(onClick = { askOsm = false }) { Text("Non ora") } },
+        )
+    }
+
+    if (showHealth) {
+        AlertDialog(
+            onDismissRequest = { showHealth = false },
+            title = { Text("Stato dell'app") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     health.forEach { item ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             StatusDot(item.level.color())
-                            Spacer(Modifier.width(8.dp))
+                            Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(item.label, style = MaterialTheme.typography.bodyMedium)
                                 item.fix?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                             }
-                            item.action?.let { a -> TextButton(onClick = { runAction(a) }) { Text("Risolvi") } }
+                            item.action?.let { a ->
+                                TextButton(onClick = {
+                                    showHealth = false
+                                    when (a) {
+                                        HealthAction.OPEN_VEHICLES -> nav.navigate("vehicles")
+                                        HealthAction.OPEN_PAYMENTS -> nav.navigate("payments")
+                                        HealthAction.OPEN_PRIVACY -> nav.navigate("settings")
+                                        HealthAction.OPEN_PERMISSIONS, HealthAction.OPEN_APP_SETTINGS -> ctx.startActivity(
+                                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")),
+                                        )
+                                        HealthAction.OPEN_BATTERY_SETTINGS -> ctx.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                                    }
+                                }) { Text("Risolvi") }
+                            }
                         }
                     }
                 }
-            }
-        }
+            },
+            confirmButton = { TextButton(onClick = { showHealth = false }) { Text("Chiudi") } },
+        )
+    }
+}
 
-        SectionCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Monitoraggio automatico", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        when {
-                            !settings.monitoringConsent -> "Non autorizzato — modalità manuale"
-                            !settings.monitoringEnabled -> "In pausa"
-                            phase == DetectionPhase.DRIVING || phase == DetectionPhase.STOPPED_IN_TRAFFIC -> "Viaggio in corso"
-                            phase == DetectionPhase.PARKED_CANDIDATE -> "Veicolo fermo: in attesa che tu scenda"
-                            else -> "In attesa del prossimo viaggio"
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                Switch(
-                    checked = settings.monitoringActive,
-                    enabled = settings.monitoringConsent,
-                    onCheckedChange = { on ->
-                        g.settings.update { monitoringEnabled(on) }
-                        scope.launch { MonitoringScheduler.sync(ctx, g) }
-                    },
+private fun homeMode(g: AppGraph, s: ParkingSession?, phase: DetectionPhase, parked: it.smartparking.android.data.ParkedCar?, now: kotlinx.datetime.Instant): HomeMode {
+    if (s != null) {
+        val zone = s.zoneId?.let(g.zones::zone)
+        val id = s.id.value
+        return when {
+            s.state == SessionState.AWAITING_USER_CONFIRMATION -> HomeMode.Confirm(id, zone?.name ?: parked?.zoneName)
+            s.state.isOperatorConfirmedActive -> {
+                val start = s.startAt ?: s.parkedAt
+                val calc = zone?.let { TariffCalculator(it) }
+                HomeMode.Active(
+                    sessionId = id, zoneName = zone?.name ?: "Sosta",
+                    elapsed = now - start,
+                    amountCents = calc?.quote(start, now)?.amountCents ?: 0,
+                    rate = calc?.centsPerHourAt(now)?.let(Format::rate) ?: "",
+                    endPrompted = s.state == SessionState.END_PROMPTED,
                 )
             }
-            Text("Veicolo: ${settings.defaultVehicle?.let { "${it.name} · ${it.plate}" } ?: "nessuno"}", style = MaterialTheme.typography.bodyMedium)
+            s.state.isAnomaly -> HomeMode.Problem(id, s.state.label(), s.lastError ?: "Apri la sosta per i dettagli.")
+            else -> HomeMode.Info(id, s.state.label(), zone?.name ?: "")
         }
-
-        open.forEach { s -> SessionCard(g, s) { nav.navigate("session/${s.id.value}") } }
-
-        Button(onClick = ::manualStart, Modifier.fillMaxWidth()) { Text("Avvia sosta manualmente") }
-        message?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
-
-        SectionCard {
-            Text("Spesa del mese", style = MaterialTheme.typography.titleMedium)
-            Text(Format.euro(monthSpend), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-        }
-
-        SectionCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Ultime soste", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                TextButton(onClick = { nav.navigate("history") }) { Text("Tutte") }
-            }
-            val closed = recent.filter { it.state.isTerminal || it.state == SessionState.STOPPED }.take(3)
-            if (closed.isEmpty()) Text("Nessuna sosta", style = MaterialTheme.typography.bodySmall)
-            closed.forEach { s ->
-                Row(Modifier.fillMaxWidth().clickable { nav.navigate("session/${s.id.value}") }.padding(vertical = 4.dp)) {
-                    Text(
-                        "${Format.dateTime(s.startAt ?: s.parkedAt)} · ${s.zoneId?.let(g.zones::zone)?.name ?: "—"}",
-                        modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Text(s.settledAmountCents?.let(Format::euro) ?: s.state.label(), style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-        }
+    }
+    return when {
+        phase == DetectionPhase.DRIVING -> HomeMode.Driving(stopped = false)
+        phase == DetectionPhase.STOPPED_IN_TRAFFIC || phase == DetectionPhase.PARKED_CANDIDATE -> HomeMode.Driving(stopped = true)
+        parked != null -> HomeMode.Parked(parked, zoneKnown = parked.zoneName != null)
+        else -> HomeMode.Idle
     }
 }
 
-@Composable
-private fun SessionCard(g: AppGraph, s: ParkingSession, onClick: () -> Unit) {
-    SectionCard(Modifier.clickable(onClick = onClick)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            StatusDot(s.state.color())
-            Spacer(Modifier.width(8.dp))
-            Text(s.state.label(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        }
-        Text(s.zoneId?.let(g.zones::zone)?.name ?: "Zona da confermare", style = MaterialTheme.typography.bodyMedium)
-        Text("Dalle ${Format.time(s.startAt ?: s.parkedAt)} · ${Format.duration(g.clock.now() - (s.startAt ?: s.parkedAt))}", style = MaterialTheme.typography.bodySmall)
-        Text("Tocca per i dettagli", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-    }
-}

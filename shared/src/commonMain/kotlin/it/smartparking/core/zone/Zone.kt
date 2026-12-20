@@ -66,6 +66,8 @@ data class ParkingZone(
     /** Versione del pacchetto dati da cui proviene la zona (per audit e contestazioni). */
     val dataVersion: String,
     val timeZone: TimeZone = TimeZone.of("Europe/Rome"),
+    /** Provenienza di tariffa e orari quando non sono dati del gestore (es. "Tariffa indicativa"): sempre mostrata. */
+    val tariffNote: String? = null,
 )
 
 /** Giorno dell'anno senza anno (es. patrono). [month] 1–12. */

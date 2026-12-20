@@ -22,6 +22,8 @@ data class ZonePack(
     val municipalityCode: String,
     val municipalityName: String,
     val zones: List<ZoneDto>,
+    /** Attribuzione richiesta dalla licenza dei dati (es. OpenStreetMap, ODbL). */
+    val attribution: String? = null,
 ) {
     fun toDomain(): List<ParkingZone> = zones.map { it.toDomain(this) }
 
@@ -52,6 +54,8 @@ data class ZoneDto(
     val vehicleTypes: Set<VehicleType> = setOf(VehicleType.CAR),
     val source: ZoneDataSource,
     val timeZone: String = "Europe/Rome",
+    /** Provenienza di tariffa/orari se stimati o di comunità; mostrata all'utente. */
+    val tariffNote: String? = null,
 ) {
     fun toDomain(pack: ZonePack) = ParkingZone(
         id = id,
@@ -74,6 +78,7 @@ data class ZoneDto(
         source = source,
         dataVersion = pack.dataVersion,
         timeZone = TimeZone.of(timeZone),
+        tariffNote = tariffNote,
     )
 
     private fun point(c: List<Double>): GeoPoint {

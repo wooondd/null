@@ -1,0 +1,184 @@
+package it.smartparking.android.ui
+
+import android.annotation.SuppressLint
+import android.content.Context
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import it.smartparking.android.R
+import it.smartparking.android.data.ParkedCar
+import it.smartparking.android.monitoring.MonitoringScheduler
+import it.smartparking.android.ui.theme.Brand
+import it.smartparking.core.geo.GeoPoint
+import it.smartparking.core.zone.ParkingZone
+import org.osmdroid.config.Configuration
+import org.osmdroid.tileprovider.tilesource.XYTileSource
+import org.osmdroid.util.GeoPoint as OsmPoint
+import org.osmdroid.views.CustomZoomButtonsController
+import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.Polygon
+import org.osmdroid.views.overlay.mylocation.GpsMyLocationProvider
+import org.osmdroid.views.overlay.mylocation.MyLocationNewOverlay
+import java.io.File
+
+/** Nei test di screenshot (Robolectric) la mappa reale non può scaricare tile: si disegna un'anteprima. */
+val LocalStaticMap = compositionLocalOf { false }
+
+private fun tiles(dark: Boolean) = XYTileSource(
+    if (dark) "CartoDark" else "CartoVoyager", 1, 19, 256, ".png",
+    (if (dark) listOf("a", "b", "c", "d").map { "https://$it.basemaps.cartocdn.com/dark_all/" }
+    else listOf("a", "b", "c", "d").map { "https://$it.basemaps.cartocdn.com/rastertiles/voyager/" }).toTypedArray(),
+    "© OpenStreetMap contributors © CARTO",
+)
+
+private fun configureOsmdroid(context: Context) {
+    val conf = Configuration.getInstance()
+    if (conf.userAgentValue == context.packageName) return
+    conf.userAgentValue = context.packageName
+    conf.osmdroidBasePath = File(context.cacheDir, "osmdroid")
+    conf.osmdroidTileCache = File(context.cacheDir, "osmdroid/tiles")
+}
+
+/**
+ * Mappa principale: zone a pagamento (blu), auto parcheggiata (segnaposto giallo), posizione
+ * dell'utente. [center] è il punto su cui centrare la vista all'apertura.
+ */
+@SuppressLint("MissingPermission")
+@Composable
+fun ParkingMap(zones: List<ParkingZone>, parked: ParkedCar?, center: GeoPoint?, modifier: Modifier = Modifier) {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    if (LocalInspectionMode.current || LocalStaticMap.current) {
+        StaticMapPreview(zones.isNotEmpty(), parked != null, dark, modifier)
+        return
+    }
+    val ctx = LocalContext.current
+    val zoneFill = Brand.Blue.copy(alpha = 0.22f).toArgb()
+    val zoneStroke = Brand.Blue.copy(alpha = 0.85f).toArgb()
+    val map = remember {
+        configureOsmdroid(ctx)
+        MapView(ctx).apply {
+            setTileSource(tiles(dark))
+            setMultiTouchControls(true)
+            zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
+            isTilesScaledToDpi = true
+            controller.setZoom(16.5)
+            (parked?.let { OsmPoint(it.lat, it.lon) } ?: center?.let { OsmPoint(it.lat, it.lon) } ?: OsmPoint(41.9028, 12.4964))
+                .let { controller.setCenter(it) }
+            if (MonitoringScheduler.hasLocationPermission(ctx)) {
+                overlays += MyLocationNewOverlay(GpsMyLocationProvider(ctx), this).apply { enableMyLocation() }
+            }
+        }
+    }
+    DisposableEffect(Unit) {
+        map.onResume()
+        onDispose { map.onPause(); map.onDetach() }
+    }
+    AndroidView(factory = { map }, modifier = modifier, update = { view ->
+        view.overlays.removeAll { it is Polygon || it is Marker }
+        // Solo le zone vicine al centro: la mappa resta fluida anche con molti parcheggi OSM.
+        val c = view.mapCenter
+        zones.asSequence()
+            .map { z -> z to it.smartparking.core.geo.GeoMath.distanceMeters(GeoPoint(c.latitude, c.longitude), z.polygon.outer.first()) }
+            .filter { it.second < 6_000 }.sortedBy { it.second }.take(400)
+            .forEach { (z, _) ->
+                view.overlays.add(0, Polygon(view).apply {
+                    points = z.polygon.outer.map { OsmPoint(it.lat, it.lon) } + OsmPoint(z.polygon.outer.first().lat, z.polygon.outer.first().lon)
+                    fillPaint.color = zoneFill
+                    outlinePaint.color = zoneStroke
+                    outlinePaint.strokeWidth = 4f
+                    title = z.name
+                    setOnClickListener { p, _, _ -> p.showInfoWindow(); true }
+                })
+            }
+        parked?.let { car ->
+            view.overlays.add(Marker(view).apply {
+                position = OsmPoint(car.lat, car.lon)
+                icon = ContextCompat.getDrawable(view.context, R.drawable.ic_car_pin)
+                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                title = "La tua auto"
+                snippet = car.zoneName ?: car.outcome
+            })
+        }
+        view.invalidate()
+    })
+}
+
+/** Anteprima disegnata (screenshot, anteprime): strade stilizzate, una zona e i segnaposto. */
+@Composable
+private fun StaticMapPreview(showZone: Boolean, showCar: Boolean, dark: Boolean, modifier: Modifier) {
+    val bg = if (dark) Color(0xFF1B2333) else Color(0xFFEFF1EC)
+    val road = if (dark) Color(0xFF2E3A52) else Color.White
+    val block = if (dark) Color(0xFF222B3D) else Color(0xFFE3E6DF)
+    val park = if (dark) Color(0xFF1F3A2C) else Color(0xFFCFE8C6)
+    Box(modifier.background(bg)) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = size.width; val h = size.height
+            drawRect(park, topLeft = Offset(w * 0.62f, h * 0.06f), size = androidx.compose.ui.geometry.Size(w * 0.3f, h * 0.18f))
+            for (i in 0..6) drawRect(block, topLeft = Offset(w * (0.05f + (i % 3) * 0.3f), h * (0.3f + (i / 3) * 0.2f)), size = androidx.compose.ui.geometry.Size(w * 0.22f, h * 0.13f))
+            val roads = listOf(
+                Offset(0f, h * 0.27f) to Offset(w, h * 0.25f), Offset(0f, h * 0.48f) to Offset(w, h * 0.5f),
+                Offset(0f, h * 0.68f) to Offset(w, h * 0.7f), Offset(w * 0.3f, 0f) to Offset(w * 0.28f, h),
+                Offset(w * 0.58f, 0f) to Offset(w * 0.6f, h), Offset(0f, h * 0.9f) to Offset(w, h * 0.55f),
+            )
+            roads.forEach { (a, b) -> drawLine(road, a, b, strokeWidth = 18.dp.toPx()) }
+            if (showZone) {
+                val p = Path().apply {
+                    moveTo(w * 0.05f, h * 0.465f); lineTo(w * 0.95f, h * 0.485f); lineTo(w * 0.95f, h * 0.515f); lineTo(w * 0.05f, h * 0.495f); close()
+                }
+                drawPath(p, Brand.Blue.copy(alpha = 0.28f))
+                drawPath(p, Brand.Blue.copy(alpha = 0.9f), style = Stroke(3.dp.toPx()))
+                val q = Path().apply {
+                    moveTo(w * 0.62f, h * 0.06f); lineTo(w * 0.92f, h * 0.06f); lineTo(w * 0.92f, h * 0.24f); lineTo(w * 0.62f, h * 0.24f); close()
+                }
+                drawPath(q, Brand.Blue.copy(alpha = 0.22f)); drawPath(q, Brand.Blue.copy(alpha = 0.85f), style = Stroke(3.dp.toPx()))
+            }
+            // posizione utente
+            drawCircle(Brand.Blue.copy(alpha = 0.18f), 30.dp.toPx(), Offset(w * 0.42f, h * 0.36f))
+            drawCircle(Color.White, 11.dp.toPx(), Offset(w * 0.42f, h * 0.36f))
+            drawCircle(Brand.Blue, 8.dp.toPx(), Offset(w * 0.42f, h * 0.36f))
+            if (showCar) {
+                val c = Offset(w * 0.55f, h * 0.47f)
+                drawCircle(Color.White, 21.dp.toPx(), c)
+                drawCircle(Brand.Sun, 18.dp.toPx(), c)
+            }
+        }
+        if (showCar) Text("P", style = MaterialTheme.typography.titleLarge, color = Brand.Ink,
+            modifier = Modifier.align(Alignment.TopStart).padding(start = 0.dp).fillMaxSize().wrapCar())
+    }
+}
+
+private fun Modifier.wrapCar(): Modifier = this.then(
+    Modifier.layoutPercent(0.55f, 0.47f),
+)
+
+private fun Modifier.layoutPercent(fx: Float, fy: Float): Modifier = this.then(
+    Modifier.layout { measurable, constraints ->
+        val p = measurable.measure(androidx.compose.ui.unit.Constraints())
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            p.place((constraints.maxWidth * fx - p.width / 2f).toInt(), (constraints.maxHeight * fy - p.height / 2f).toInt())
+        }
+    },
+)

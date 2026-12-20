@@ -111,6 +111,7 @@ fun SessionScreen(g: AppGraph, id: String, onBack: () -> Unit) {
                     Detail("Targa", s.plate)
                     Detail(if (s.state == SessionState.SCHEDULED) "Inizio previsto" else "Inizio", Format.dateTime(start))
                     zone?.let { Detail("Tariffa attuale", Format.rate(TariffCalculator(it).centsPerHourAt(now))) }
+                    zone?.tariffNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     s.paidUntil?.let { Detail("Pagata fino alle", Format.time(it)) }
                     if (s.state.isOperatorConfirmedActive) {
                         Detail("Durata", Format.duration(now - start))
@@ -192,6 +193,7 @@ private fun ConfirmZone(g: AppGraph, s: ParkingSession, events: List<StoredEvent
                 else "gratuita" + (calc.nextPaidStart(now)?.let { " fino alle ${Format.dateTime(it)}" } ?: ""),
             )
             z.maxStayMinutes?.let { Detail("Durata massima", Format.duration(kotlin.time.Duration.parse("${it}m"))) }
+            z.tariffNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             if (integrated) {
                 Button(
                     onClick = { send(SessionEvent.UserConfirmedStart(z.id, z.operatorId, g.clock.now())) },

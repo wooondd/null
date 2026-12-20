@@ -22,6 +22,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,6 +59,8 @@ fun SettingsScreen(g: AppGraph, onDeleted: () -> Unit, onBack: () -> Unit) {
     var confirmDelete by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf<String?>(null) }
     val conn by g.connection.state.collectAsState()
+    val journal by g.journal.entries.collectAsState()
+    var osmBusy by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         ScreenBar("Impostazioni", onBack)
@@ -128,7 +131,47 @@ fun SettingsScreen(g: AppGraph, onDeleted: () -> Unit, onBack: () -> Unit) {
                             }
                         }
                     }, Modifier.fillMaxWidth()) { Text("Crea zona DEMO qui") }
-                    info?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                }
+            }
+
+            SectionCard {
+                Text("Parcheggi reali (OpenStreetMap)", style = MaterialTheme.typography.titleMedium)
+                Toggle("Scarica i parcheggi a pagamento della mia zona", s.osmEnabled) { on -> g.settings.update { osmEnabled(on) } }
+                Text(
+                    "Usiamo i dati liberi di OpenStreetMap: strade con sosta a pagamento e parcheggi a raso. Al servizio inviamo " +
+                        "solo un riquadro di circa 13 km, mai la tua posizione esatta. Le tariffe sono indicative (versione demo): " +
+                        "verifica sempre il cartello.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Button(enabled = s.osmEnabled && !osmBusy, onClick = {
+                    scope.launch {
+                        if (!MonitoringScheduler.hasLocationPermission(ctx)) { info = "Serve il permesso di posizione"; return@launch }
+                        val l = CurrentLocation.get(ctx) ?: run { info = "Posizione non disponibile"; return@launch }
+                        osmBusy = true
+                        info = try {
+                            val r = g.osm.download(GeoPoint(l.latitude, l.longitude), force = true)
+                            g.bump()
+                            "${r.zones} zone a pagamento trovate (${r.areaName})"
+                        } catch (e: Exception) { e.message ?: "Download non riuscito" }
+                        osmBusy = false
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text(if (osmBusy) "Scarico…" else "Aggiorna parcheggi qui") }
+                g.zones.attributions.forEach { Text(it, style = MaterialTheme.typography.labelSmall) }
+                info?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            }
+
+            SectionCard {
+                Text("Diario del rilevamento", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Cosa ha capito l'app negli ultimi spostamenti. Resta solo su questo telefono; non contiene percorsi.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                if (journal.isEmpty()) Text("Ancora nessun evento.", style = MaterialTheme.typography.bodyMedium)
+                journal.asReversed().take(25).forEach { e ->
+                    Row {
+                        Text(Format.time(e.at), style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(56.dp))
+                        Text(e.text, style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             }
 

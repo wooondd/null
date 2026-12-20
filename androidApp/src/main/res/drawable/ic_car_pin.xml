@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Segnaposto dell'auto parcheggiata: cerchio giallo con "P". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="56dp" android:viewportWidth="48" android:viewportHeight="56">
+    <path android:fillColor="#33000000" android:pathData="M24,54c-3,0 -9,-1 -9,-2.5s6,-2.5 9,-2.5 9,1 9,2.5 -6,2.5 -9,2.5z"/>
+    <path android:fillColor="#FFC53D" android:strokeColor="#FFFFFF" android:strokeWidth="3"
+        android:pathData="M24,2C12.4,2 3,11.4 3,23c0,14 21,28 21,28s21,-14 21,-28C45,11.4 35.6,2 24,2z"/>
+    <path android:fillColor="#0F172A"
+        android:pathData="M18,13h8.5c4.4,0 7.5,2.9 7.5,7s-3.1,7 -7.5,7H23v6h-5V13zM23,17.5v5h3.2c1.6,0 2.7,-1 2.7,-2.5s-1.1,-2.5 -2.7,-2.5H23z"/>
+</vector>

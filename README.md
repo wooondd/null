@@ -32,12 +32,14 @@ shared/   Core di dominio Kotlin Multiplatform (iOS, Android, backend)
   safety/     tetti di durata/spesa, rinnovi, promemoria
   operator/   interfaccia gestore + gestore SIMULATO
   payment/    interfaccia di addebito + pagamento SIMULATO
+  osm/        importazione parcheggi a pagamento da OpenStreetMap (Overpass)
   persistence/ archivio SQLDelight: istantanee, giornale eventi, outbox
   runtime/    esecuzione dei comandi, ripetizioni, recupero dopo crash/riavvio
 androidApp/ App Android (Kotlin, Jetpack Compose)
   monitoring/    sensori, servizio in primo piano, geofence, Bluetooth, WorkManager
   notifications/ notifiche e azioni rapide
-  ui/            schermate Compose
+  data/          impostazioni, zone (incluso download OpenStreetMap), diario rilevamento
+  ui/            schermate Compose (mappa osmdroid, font Nunito)
 backend/  Server Ktor + PostgreSQL/PostGIS: accesso, soste autorevoli, zone firmate, pagamenti (simulati)
 docs/     progettazione
 ```
@@ -47,8 +49,11 @@ docs/     progettazione
 ```bash
 ./gradlew :shared:jvmTest                 # test del core
 ./gradlew :androidApp:assembleDebug       # APK Android (richiede Android SDK, `sdk.dir` in local.properties)
+./gradlew :androidApp:testDebugUnitTest   # test Android + screenshot delle schermate (Roborazzi)
 ./gradlew :backend:test                   # test del backend (richiede PostgreSQL + PostGIS, vedi docs/07)
 ./gradlew :backend:run                    # avvio locale (variabili in backend/.env.example)
 ```
+
+Dati mappa e parcheggi © OpenStreetMap contributors (ODbL); tile © CARTO; font Nunito (SIL OFL).
 
 Il framework iOS si compila su macOS con `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64 -PenableIos=true`.

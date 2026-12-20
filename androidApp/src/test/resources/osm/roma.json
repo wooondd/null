@@ -1,0 +1,775 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-05-31T22:37:44Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "way",
+  "id": 4245317,
+  "bounds": {
+    "minlat": 41.9007391,
+    "minlon": 12.4648910,
+    "maxlat": 41.9011963,
+    "maxlon": 12.4662074
+  },
+  "geometry": [
+    { "lat": 41.9007391, "lon": 12.4648910 },
+    { "lat": 41.9007732, "lon": 12.4649395 },
+    { "lat": 41.9008277, "lon": 12.4650162 },
+    { "lat": 41.9008824, "lon": 12.4650958 },
+    { "lat": 41.9009092, "lon": 12.4651394 },
+    { "lat": 41.9009437, "lon": 12.4651981 },
+    { "lat": 41.9009608, "lon": 12.4652315 },
+    { "lat": 41.9009766, "lon": 12.4652628 },
+    { "lat": 41.9009894, "lon": 12.4652902 },
+    { "lat": 41.9010036, "lon": 12.4653206 },
+    { "lat": 41.9010266, "lon": 12.4653711 },
+    { "lat": 41.9010427, "lon": 12.4654126 },
+    { "lat": 41.9010533, "lon": 12.4654420 },
+    { "lat": 41.9010721, "lon": 12.4654991 },
+    { "lat": 41.9010854, "lon": 12.4655446 },
+    { "lat": 41.9010962, "lon": 12.4655823 },
+    { "lat": 41.9011150, "lon": 12.4656580 },
+    { "lat": 41.9011274, "lon": 12.4657130 },
+    { "lat": 41.9011357, "lon": 12.4657505 },
+    { "lat": 41.9011537, "lon": 12.4658447 },
+    { "lat": 41.9011715, "lon": 12.4659458 },
+    { "lat": 41.9011790, "lon": 12.4659894 },
+    { "lat": 41.9011879, "lon": 12.4660692 },
+    { "lat": 41.9011917, "lon": 12.4661154 },
+    { "lat": 41.9011963, "lon": 12.4662074 }
+  ],
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "lit": "yes",
+    "maxspeed": "50",
+    "name": "Lungotevere degli Altoviti",
+    "oneway": "yes",
+    "parking:left": "lane",
+    "parking:left:fee": "yes",
+    "parking:left:orientation": "parallel",
+    "parking:right:restriction": "no_stopping",
+    "sidewalk": "both",
+    "smoothness": "excellent",
+    "source:maxspeed": "IT:urban",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 22880319,
+  "bounds": {
+    "minlat": 41.8904260,
+    "minlon": 12.4842702,
+    "maxlat": 41.8913095,
+    "maxlon": 12.4849283
+  },
+  "geometry": [
+    { "lat": 41.8913095, "lon": 12.4849283 },
+    { "lat": 41.8911202, "lon": 12.4847854 },
+    { "lat": 41.8904662, "lon": 12.4842986 },
+    { "lat": 41.8904260, "lon": 12.4842702 }
+  ],
+  "tags": {
+    "highway": "residential",
+    "lanes": "1",
+    "lit": "yes",
+    "name": "Via di San Teodoro",
+    "oneway": "yes",
+    "parking:left": "lane",
+    "parking:left:fee": "yes",
+    "parking:left:orientation": "parallel",
+    "parking:right": "no",
+    "sidewalk": "right",
+    "surface": "sett"
+  }
+},
+{
+  "type": "way",
+  "id": 52380009,
+  "bounds": {
+    "minlat": 41.8978149,
+    "minlon": 12.4801994,
+    "maxlat": 41.8980687,
+    "maxlon": 12.4808542
+  },
+  "geometry": [
+    { "lat": 41.8980687, "lon": 12.4808179 },
+    { "lat": 41.8978812, "lon": 12.4801994 },
+    { "lat": 41.8978149, "lon": 12.4802357 },
+    { "lat": 41.8980024, "lon": 12.4808542 },
+    { "lat": 41.8980687, "lon": 12.4808179 }
+  ],
+  "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "capacity": "52",
+    "fee": "yes",
+    "parking": "surface"
+  }
+},
+{
+  "type": "way",
+  "id": 52443410,
+  "bounds": {
+    "minlat": 41.9036103,
+    "minlon": 12.4940552,
+    "maxlat": 41.9039039,
+    "maxlon": 12.4942714
+  },
+  "geometry": [
+    { "lat": 41.9036156, "lon": 12.4942276 },
+    { "lat": 41.9036103, "lon": 12.4942153 },
+    { "lat": 41.9038447, "lon": 12.4940552 },
+    { "lat": 41.9039039, "lon": 12.4941383 },
+    { "lat": 41.9037021, "lon": 12.4942714 },
+    { "lat": 41.9036776, "lon": 12.4942500 },
+    { "lat": 41.9036156, "lon": 12.4942276 }
+  ],
+  "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "capacity": "30",
+    "fee": "yes",
+    "parking": "surface",
+    "source": "Bing, Local knowledge",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "way",
+  "id": 52928816,
+  "bounds": {
+    "minlat": 41.8906401,
+    "minlon": 12.4820519,
+    "maxlat": 41.8913258,
+    "maxlon": 12.4829653
+  },
+  "geometry": [
+    { "lat": 41.8913258, "lon": 12.4827892 },
+    { "lat": 41.8911364, "lon": 12.4829653 },
+    { "lat": 41.8910141, "lon": 12.4827322 },
+    { "lat": 41.8909996, "lon": 12.4826856 },
+    { "lat": 41.8909970, "lon": 12.4826457 },
+    { "lat": 41.8910119, "lon": 12.4826449 },
+    { "lat": 41.8910105, "lon": 12.4826240 },
+    { "lat": 41.8910079, "lon": 12.4826056 },
+    { "lat": 41.8909940, "lon": 12.4826049 },
+    { "lat": 41.8909984, "lon": 12.4825553 },
+    { "lat": 41.8910096, "lon": 12.4825160 },
+    { "lat": 41.8909336, "lon": 12.4824424 },
+    { "lat": 41.8909329, "lon": 12.4824031 },
+    { "lat": 41.8907692, "lon": 12.4822633 },
+    { "lat": 41.8906405, "lon": 12.4821333 },
+    { "lat": 41.8906401, "lon": 12.4820639 },
+    { "lat": 41.8909037, "lon": 12.4820519 },
+    { "lat": 41.8910440, "lon": 12.4821924 },
+    { "lat": 41.8911150, "lon": 12.4824291 },
+    { "lat": 41.8911262, "lon": 12.4825017 },
+    { "lat": 41.8911878, "lon": 12.4826232 },
+    { "lat": 41.8912131, "lon": 12.4826701 },
+    { "lat": 41.8912440, "lon": 12.4827185 },
+    { "lat": 41.8912666, "lon": 12.4827463 },
+    { "lat": 41.8913258, "lon": 12.4827892 }
+  ],
+  "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "fee": "yes",
+    "name": "Piazza della Consolazione",
+    "parking": "surface"
+  }
+},
+{
+  "type": "way",
+  "id": 106752937,
+  "bounds": {
+    "minlat": 41.9089118,
+    "minlon": 12.4830951,
+    "maxlat": 41.9110776,
+    "maxlon": 12.4868618
+  },
+  "geometry": [
+    { "lat": 41.9093880, "lon": 12.4830951 },
+    { "lat": 41.9094145, "lon": 12.4831195 },
+    { "lat": 41.9097033, "lon": 12.4834032 },
+    { "lat": 41.9102847, "lon": 12.4838064 },
+    { "lat": 41.9110776, "lon": 12.4847400 },
+    { "lat": 41.9098778, "lon": 12.4868618 },
+    { "lat": 41.9089421, "lon": 12.4857047 },
+    { "lat": 41.9089118, "lon": 12.4856672 },
+    { "lat": 41.9089603, "lon": 12.4844661 },
+    { "lat": 41.9089761, "lon": 12.4838958 },
+    { "lat": 41.9089571, "lon": 12.4838729 },
+    { "lat": 41.9093880, "lon": 12.4830951 }
+  ],
+  "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "capacity": "2010",
+    "charge": "2.70 EUR/hour",
+    "fee": "yes",
+    "layer": "-1",
+    "name": "Parcheggio Villa Borghese",
+    "opening_hours": "24/7",
+    "operator": "Saba",
+    "operator:type": "private",
+    "parking": "underground",
+    "website": "https://www.sabait.it/it/parcheggio-roma/parcheggio-saba-villa-borghese"
+  }
+},
+{
+  "type": "way",
+  "id": 123530509,
+  "bounds": {
+    "minlat": 41.8915489,
+    "minlon": 12.4784911,
+    "maxlat": 41.8921035,
+    "maxlon": 12.4787842
+  },
+  "geometry": [
+    { "lat": 41.8915489, "lon": 12.4787083 },
+    { "lat": 41.8916304, "lon": 12.4786658 },
+    { "lat": 41.8921035, "lon": 12.4784911 },
+    { "lat": 41.8920948, "lon": 12.4785068 },
+    { "lat": 41.8920267, "lon": 12.4786306 },
+    { "lat": 41.8920258, "lon": 12.4787087 },
+    { "lat": 41.8917921, "lon": 12.4787740 },
+    { "lat": 41.8917605, "lon": 12.4787842 },
+    { "lat": 41.8917217, "lon": 12.4787808 },
+    { "lat": 41.8916880, "lon": 12.4787695 },
+    { "lat": 41.8916341, "lon": 12.4787479 },
+    { "lat": 41.8915489, "lon": 12.4787083 }
+  ],
+  "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "fee": "yes",
+    "parking": "surface"
+  }
+},
+{
+  "type": "way",
+  "id": 123817578,
+  "bounds": {
+    "minlat": 41.8913864,
+    "minlon": 12.4827259,
+    "maxlat": 41.8917138,
+    "maxlon": 12.4832351
+  },
+  "geometry": [
+    { "lat": 41.8913864, "lon": 12.4827388 },
+    { "lat": 41.8916705, "lon": 12.4832351 },
+    { "lat": 41.8917138, "lon": 12.4832201 },
+    { "lat": 41.8914375, "lon": 12.4827528 },
+    { "lat": 41.8914224, "lon": 12.4827281 },
+    { "lat": 41.8914120, "lon": 12.4827259 },
+    { "lat": 41.8913992, "lon": 12.4827270 },
+    { "lat": 41.8913864, "lon": 12.4827388 }
+  ],
+  "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "fee": "yes",
+    "parking": "surface"
+  }
+},
+{
+  "type": "way",
+  "id": 130714821,
+  "bounds": {
+    "minlat": 41.9029625,
+    "minlon": 12.4743906,
+    "maxlat": 41.9031878,
+    "maxlon": 12.4747972
+  },
+  "geometry": [
+    { "lat": 41.9030832, "lon": 12.4743906 },
+    { "lat": 41.9030045, "lon": 12.4744319 },
+    { "lat": 41.9029802, "lon": 12.4744447 },
+    { "lat": 41.9029625, "lon": 12.4744913 },
+    { "lat": 41.9030639, "lon": 12.4747972 },
+    { "lat": 41.9031108, "lon": 12.4747926 },
+    { "lat": 41.9030894, "lon": 12.4747451 },
+    { "lat": 41.9030937, "lon": 12.4747134 },
+    { "lat": 41.9031218, "lon": 12.4746813 },
+    { "lat": 41.9031616, "lon": 12.4746962 },
+    { "lat": 41.9031767, "lon": 12.4747327 },
+    { "lat": 41.9031878, "lon": 12.4747165 },
+    { "lat": 41.9031779, "lon": 12.4746725 },
+    { "lat": 41.9030832, "lon": 12.4743906 }
+  ],
+  "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "fee": "yes",
+    "parking": "surface"
+  }
+},
+{
+  "type": "way",
+  "id": 130807617,
+  "bounds": {
+    "minlat": 41.8970365,
+    "minlon": 12.4782117,
+    "maxlat": 41.8971149,
+    "maxlon": 12.4786381
+  },
+  "geometry": [
+    { "lat": 41.8970829, "lon": 12.4782224 },
+    { "lat": 41.8970365, "lon": 12.4786158 },
+    { "lat": 41.8970646, "lon": 12.4786381 },
+    { "lat": 41.8971149, "lon": 12.4782117 },
+    { "lat": 41.8970829, "lon": 12.4782224 }
+  ],
+  "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "fee": "yes",
+    "name": "Parcheggio via della Pigna",
+    "name:it": "Parcheggio via della Pigna",
+    "parking": "surface"
+  }
+},
+{
+  "type": "way",
+  "id": 130807626,
+  "bounds": {
+    "minlat": 41.8970263,
+    "minlon": 12.4801719,
+    "maxlat": 41.8971660,
+    "maxlon": 12.4804841
+  },
+  "geometry": [
+    { "lat": 41.8971091, "lon": 12.4801719 },
+    { "lat": 41.8971660, "lon": 12.4804539 },
+    { "lat": 41.8970832, "lon": 12.4804841 },
+    { "lat": 41.8970263, "lon": 12.4802020 },
+    { "lat": 41.8971091, "lon": 12.4801719 }
+  ],
+  "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "fee": "yes",
+    "parking": "surface"
+  }
+},
+{
+  "type": "way",
+  "id": 130807631,
+  "bounds": {
+    "minlat": 41.8977594,
+    "minlon": 12.4798425,
+    "maxlat": 41.8978730,
+    "maxlon": 12.4801384
+  },
+  "geometry": [
+    { "lat": 41.8978404, "lon": 12.4801384 },
+    { "lat": 41.8978730, "lon": 12.4801213 },
+    { "lat": 41.8977920, "lon": 12.4798425 },
+    { "lat": 41.8977594, "lon": 12.4798596 },
+    { "lat": 41.8978404, "lon": 12.4801384 }
+  ],
+  "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "capacity": "11",
+    "fee": "yes",
+    "parking": "surface"
+  }
+},
+{
+  "type": "way",
+  "id": 191566844,
+  "bounds": {
+    "minlat": 41.8998449,
+    "minlon": 12.4648674,
+    "maxlat": 41.8998704,
+    "maxlon": 12.4652172
+  },
+  "geometry": [
+    { "lat": 41.8998449, "lon": 12.4648674 },
+    { "lat": 41.8998639, "lon": 12.4651315 },
+    { "lat": 41.8998673, "lon": 12.4651746 },
+    { "lat": 41.8998704, "lon": 12.4652172 }
+  ],
+  "tags": {
+    "highway": "tertiary",
+    "lanes": "3",
+    "lit": "yes",
+    "maxspeed": "50",
+    "name": "Piazza dell'Oro",
+    "oneway": "yes",
+    "parking:condition:left": "ticket",
+    "parking:lane:left": "parallel",
+    "sidewalk:both": "separate",
+    "source:maxspeed": "IT:urban",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 201896400,
+  "bounds": {
+    "minlat": 41.8932897,
+    "minlon": 12.4917965,
+    "maxlat": 41.8936625,
+    "maxlon": 12.4924064
+  },
+  "geometry": [
+    { "lat": 41.8934336, "lon": 12.4924064 },
+    { "lat": 41.8932897, "lon": 12.4920403 },
+    { "lat": 41.8935650, "lon": 12.4917965 },
+    { "lat": 41.8936599, "lon": 12.4921498 },
+    { "lat": 41.8936625, "lon": 12.4922161 },
+    { "lat": 41.8934336, "lon": 12.4924064 }
+  ],
+  "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "capacity:disabled": "4",
+    "fee": "yes",
+    "parking": "surface",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 202121649,
+  "bounds": {
+    "minlat": 41.9046614,
+    "minlon": 12.4829768,
+    "maxlat": 41.9048040,
+    "maxlon": 12.4832974
+  },
+  "geometry": [
+    { "lat": 41.9048040, "lon": 12.4831936 },
+    { "lat": 41.9047506, "lon": 12.4829768 },
+    { "lat": 41.9046614, "lon": 12.4830164 },
+    { "lat": 41.9047306, "lon": 12.4832974 },
+    { "lat": 41.9048040, "lon": 12.4831936 }
+  ],
+  "tags": {
+    "amenity": "parking",
+    "capacity": "10",
+    "fee": "yes",
+    "parking": "surface",
+    "source": "Bing, Local knowledge"
+  }
+},
+{
+  "type": "way",
+  "id": 202155036,
+  "bounds": {
+    "minlat": 41.8987293,
+    "minlon": 12.4837474,
+    "maxlat": 41.8989951,
+    "maxlon": 12.4840779
+  },
+  "geometry": [
+    { "lat": 41.8987699, "lon": 12.4840779 },
+    { "lat": 41.8987293, "lon": 12.4838088 },
+    { "lat": 41.8989545, "lon": 12.4837474 },
+    { "lat": 41.8989951, "lon": 12.4840165 },
+    { "lat": 41.8989702, "lon": 12.4840232 },
+    { "lat": 41.8989667, "lon": 12.4840189 },
+    { "lat": 41.8989440, "lon": 12.4840029 },
+    { "lat": 41.8989047, "lon": 12.4839942 },
+    { "lat": 41.8988777, "lon": 12.4840006 },
+    { "lat": 41.8988550, "lon": 12.4840131 },
+    { "lat": 41.8988352, "lon": 12.4840347 },
+    { "lat": 41.8988191, "lon": 12.4840629 },
+    { "lat": 41.8988185, "lon": 12.4840646 },
+    { "lat": 41.8987699, "lon": 12.4840779 }
+  ],
+  "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "capacity": "30",
+    "check_date:fee": "2023-02-20",
+    "fee": "yes",
+    "parking": "surface",
+    "source": "Bing, Local knowledge"
+  }
+},
+{
+  "type": "way",
+  "id": 202156142,
+  "bounds": {
+    "minlat": 41.8981927,
+    "minlon": 12.4826720,
+    "maxlat": 41.8983821,
+    "maxlon": 12.4828082
+  },
+  "geometry": [
+    { "lat": 41.8982073, "lon": 12.4828082 },
+    { "lat": 41.8981927, "lon": 12.4827457 },
+    { "lat": 41.8983675, "lon": 12.4826720 },
+    { "lat": 41.8983821, "lon": 12.4827346 },
+    { "lat": 41.8982073, "lon": 12.4828082 }
+  ],
+  "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "check_date:fee": "2022-06-28",
+    "fee": "yes",
+    "parking": "surface",
+    "source": "Bing, Local knowledge",
+    "surface": "paved"
+  }
+},
+{
+  "type": "way",
+  "id": 202156143,
+  "bounds": {
+    "minlat": 41.8973710,
+    "minlon": 12.4829978,
+    "maxlat": 41.8976167,
+    "maxlon": 12.4831565
+  },
+  "geometry": [
+    { "lat": 41.8976039, "lon": 12.4829978 },
+    { "lat": 41.8976167, "lon": 12.4830464 },
+    { "lat": 41.8973837, "lon": 12.4831565 },
+    { "lat": 41.8973710, "lon": 12.4831079 },
+    { "lat": 41.8976039, "lon": 12.4829978 }
+  ],
+  "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "check_date:fee": "2022-06-28",
+    "fee": "yes",
+    "parking": "surface",
+    "source": "Bing, Local knowledge",
+    "surface": "paved"
+  }
+},
+{
+  "type": "way",
+  "id": 202156145,
+  "bounds": {
+    "minlat": 41.8976548,
+    "minlon": 12.4827758,
+    "maxlat": 41.8981358,
+    "maxlon": 12.4830347
+  },
+  "geometry": [
+    { "lat": 41.8976548, "lon": 12.4829722 },
+    { "lat": 41.8981212, "lon": 12.4827758 },
+    { "lat": 41.8981358, "lon": 12.4828383 },
+    { "lat": 41.8976694, "lon": 12.4830347 },
+    { "lat": 41.8976548, "lon": 12.4829722 }
+  ],
+  "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "check_date:fee": "2022-06-28",
+    "fee": "yes",
+    "parking": "surface",
+    "source": "Bing, Local knowledge",
+    "surface": "paved"
+  }
+},
+{
+  "type": "way",
+  "id": 202156146,
+  "bounds": {
+    "minlat": 41.8971558,
+    "minlon": 12.4827892,
+    "maxlat": 41.8984390,
+    "maxlon": 12.4834066
+  },
+  "geometry": [
+    { "lat": 41.8984268, "lon": 12.4827892 },
+    { "lat": 41.8984390, "lon": 12.4828401 },
+    { "lat": 41.8971651, "lon": 12.4834066 },
+    { "lat": 41.8971558, "lon": 12.4833503 },
+    { "lat": 41.8984268, "lon": 12.4827892 }
+  ],
+  "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "check_date:fee": "2022-06-28",
+    "fee": "yes",
+    "parking": "surface",
+    "source": "Bing, Local knowledge",
+    "surface": "paved"
+  }
+},
+{
+  "type": "way",
+  "id": 202156147,
+  "bounds": {
+    "minlat": 41.8970987,
+    "minlon": 12.4831221,
+    "maxlat": 41.8973579,
+    "maxlon": 12.4832993
+  },
+  "geometry": [
+    { "lat": 41.8973579, "lon": 12.4831687 },
+    { "lat": 41.8971124, "lon": 12.4832993 },
+    { "lat": 41.8970987, "lon": 12.4832528 },
+    { "lat": 41.8973442, "lon": 12.4831221 },
+    { "lat": 41.8973579, "lon": 12.4831687 }
+  ],
+  "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "check_date:fee": "2022-06-28",
+    "fee": "yes",
+    "parking": "surface",
+    "source": "Bing, Local knowledge",
+    "surface": "paved"
+  }
+},
+{
+  "type": "way",
+  "id": 203857560,
+  "bounds": {
+    "minlat": 41.8963076,
+    "minlon": 12.4663646,
+    "maxlat": 41.8971789,
+    "maxlon": 12.4676364
+  },
+  "geometry": [
+    { "lat": 41.8967267, "lon": 12.4676364 },
+    { "lat": 41.8967836, "lon": 12.4675843 },
+    { "lat": 41.8969798, "lon": 12.4674052 },
+    { "lat": 41.8971789, "lon": 12.4672233 },
+    { "lat": 41.8969062, "lon": 12.4663646 },
+    { "lat": 41.8968441, "lon": 12.4664030 },
+    { "lat": 41.8967374, "lon": 12.4664752 },
+    { "lat": 41.8967204, "lon": 12.4664927 },
+    { "lat": 41.8966753, "lon": 12.4665832 },
+    { "lat": 41.8966782, "lon": 12.4665916 },
+    { "lat": 41.8966811, "lon": 12.4666005 },
+    { "lat": 41.8966447, "lon": 12.4666349 },
+    { "lat": 41.8965638, "lon": 12.4667138 },
+    { "lat": 41.8965551, "lon": 12.4666971 },
+    { "lat": 41.8964651, "lon": 12.4667815 },
+    { "lat": 41.8964631, "lon": 12.4667843 },
+    { "lat": 41.8963076, "lon": 12.4669998 },
+    { "lat": 41.8966257, "lon": 12.4673156 },
+    { "lat": 41.8965828, "lon": 12.4673703 },
+    { "lat": 41.8966027, "lon": 12.4674308 },
+    { "lat": 41.8966392, "lon": 12.4674051 },
+    { "lat": 41.8967267, "lon": 12.4676364 }
+  ],
+  "tags": {
+    "amenity": "parking",
+    "fee": "yes",
+    "layer": "-1",
+    "name": "Parking Via Giulia",
+    "parking": "underground",
+    "website": "http://www.parkingviagiulia.it/"
+  }
+},
+{
+  "type": "way",
+  "id": 551245392,
+  "bounds": {
+    "minlat": 41.8914208,
+    "minlon": 12.4842902,
+    "maxlat": 41.8917902,
+    "maxlon": 12.4849831
+  },
+  "geometry": [
+    { "lat": 41.8917902, "lon": 12.4843047 },
+    { "lat": 41.8917770, "lon": 12.4842902 },
+    { "lat": 41.8915328, "lon": 12.4847768 },
+    { "lat": 41.8914208, "lon": 12.4849741 },
+    { "lat": 41.8914330, "lon": 12.4849831 },
+    { "lat": 41.8915446, "lon": 12.4847968 },
+    { "lat": 41.8917902, "lon": 12.4843047 }
+  ],
+  "tags": {
+    "amenity": "parking",
+    "fee": "yes",
+    "orientation": "parallel",
+    "parking": "lane"
+  }
+},
+{
+  "type": "way",
+  "id": 634760444,
+  "bounds": {
+    "minlat": 41.9031068,
+    "minlon": 12.4747992,
+    "maxlat": 41.9032380,
+    "maxlon": 12.4749517
+  },
+  "geometry": [
+    { "lat": 41.9032187, "lon": 12.4747992 },
+    { "lat": 41.9031068, "lon": 12.4748986 },
+    { "lat": 41.9031243, "lon": 12.4749517 },
+    { "lat": 41.9032380, "lon": 12.4748451 },
+    { "lat": 41.9032187, "lon": 12.4747992 }
+  ],
+  "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "fee": "yes",
+    "parking": "surface"
+  }
+},
+{
+  "type": "way",
+  "id": 1428846009,
+  "bounds": {
+    "minlat": 41.8918057,
+    "minlon": 12.4838465,
+    "maxlat": 41.8920216,
+    "maxlon": 12.4842597
+  },
+  "geometry": [
+    { "lat": 41.8920216, "lon": 12.4838595 },
+    { "lat": 41.8920078, "lon": 12.4838465 },
+    { "lat": 41.8918057, "lon": 12.4842489 },
+    { "lat": 41.8918177, "lon": 12.4842597 },
+    { "lat": 41.8920216, "lon": 12.4838595 }
+  ],
+  "tags": {
+    "amenity": "parking",
+    "fee": "yes",
+    "orientation": "parallel",
+    "parking": "lane"
+  }
+},
+{
+  "type": "way",
+  "id": 1428846737,
+  "bounds": {
+    "minlat": 41.8913095,
+    "minlon": 12.4849283,
+    "maxlat": 41.8913993,
+    "maxlon": 12.4849596
+  },
+  "geometry": [
+    { "lat": 41.8913993, "lon": 12.4849511 },
+    { "lat": 41.8913830, "lon": 12.4849564 },
+    { "lat": 41.8913669, "lon": 12.4849596 },
+    { "lat": 41.8913517, "lon": 12.4849557 },
+    { "lat": 41.8913341, "lon": 12.4849461 },
+    { "lat": 41.8913095, "lon": 12.4849283 }
+  ],
+  "tags": {
+    "highway": "residential",
+    "lit": "yes",
+    "name": "Foro Romano",
+    "oneway": "yes",
+    "parking:left": "lane",
+    "parking:left:fee": "yes",
+    "parking:left:orientation": "parallel",
+    "parking:right": "no",
+    "sidewalk": "no",
+    "surface": "sett"
+  }
+}
+
+  ]
+}
