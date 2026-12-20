@@ -11,7 +11,7 @@ const FPS = 30;
   }).listen(8765);
   await p.goto('http://localhost:8765/index.html?mode=parked&video=1');
   await p.waitForFunction(() => document.title === 'ready', null, { timeout: 120000 });
-  const me = [12.4672, 41.9002], car = [12.465429, 41.901107], close = [12.46523, 41.90103];
+  const me = [12.4672, 41.9002], car = [12.465429, 41.901107], close = [12.46536, 41.90101];
   const K = [ // [secondi, centro, zoom, pitch, bearing, iconSize auto]
     [0.0, me, 16.8, 55, 20, 0.0],
     [0.8, me, 16.8, 55, 20, 0.0],
@@ -19,8 +19,8 @@ const FPS = 30;
     [4.7, car, 18.1, 60, -25, 1.0, 'pop'],
     [5.5, car, 18.1, 60, -25, 1.0],
     [9.0, car, 18.25, 60, 40, 1.0],
-    [12.2, close, 19.3, 63, 165, 1.0],
-    [14.2, close, 19.35, 63, 175, 1.0],
+    [12.2, close, 19.1, 62, 160, 1.0],
+    [14.6, close, 19.15, 62, 172, 1.0],
   ];
   const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const back = t => { const s = 1.70158; return 1 + (s + 1) * Math.pow(t - 1, 3) + s * Math.pow(t - 1, 2); };
