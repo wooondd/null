@@ -56,6 +56,8 @@ data class ZoneDto(
     val timeZone: String = "Europe/Rome",
     /** Provenienza di tariffa/orari se stimati o di comunità; mostrata all'utente. */
     val tariffNote: String? = null,
+    /** Solo per la mappa: posizione reale della sosta lungo la via (lato, disposizione). Non usata per il rilevamento. */
+    val street: StreetLayoutDto? = null,
 ) {
     fun toDomain(pack: ZonePack) = ParkingZone(
         id = id,
@@ -79,6 +81,7 @@ data class ZoneDto(
         dataVersion = pack.dataVersion,
         timeZone = TimeZone.of(timeZone),
         tariffNote = tariffNote,
+        street = street?.toDomain(),
     )
 
     private fun point(c: List<Double>): GeoPoint {

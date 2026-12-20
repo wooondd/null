@@ -68,6 +68,8 @@ data class ParkingZone(
     val timeZone: TimeZone = TimeZone.of("Europe/Rome"),
     /** Provenienza di tariffa e orari quando non sono dati del gestore (es. "Tariffa indicativa"): sempre mostrata. */
     val tariffNote: String? = null,
+    /** Solo per la mappa: dove sono gli stalli lungo la via. Il rilevamento usa sempre [polygon]. */
+    val street: StreetLayout? = null,
 )
 
 /** Giorno dell'anno senza anno (es. patrono). [month] 1–12. */

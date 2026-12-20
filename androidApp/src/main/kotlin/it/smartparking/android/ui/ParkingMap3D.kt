@@ -42,6 +42,7 @@ import it.smartparking.android.ui.car.MapArt
 import it.smartparking.android.ui.theme.Brand
 import kotlinx.coroutines.delay
 import it.smartparking.core.geo.GeoMath
+import it.smartparking.core.zone.StallGeometry
 import it.smartparking.core.geo.GeoPoint
 import it.smartparking.core.zone.ParkingZone
 import org.maplibre.android.MapLibre
@@ -63,6 +64,7 @@ import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
+import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 import org.maplibre.geojson.Polygon
 
@@ -156,31 +158,45 @@ fun ParkingMap3D(
     LaunchedEffect(style, zones, parked, center) {
         val s = style ?: return@LaunchedEffect
         val ref = center ?: parked?.let { GeoPoint(it.lat, it.lon) }
-        val near = zones.asSequence()
+        val nearZones = zones.asSequence()
             .filter { ref == null || GeoMath.distanceMeters(ref, it.polygon.outer.first()) < 6_000 }
             .take(400)
-            .map { z ->
-                val ring = (z.polygon.outer + z.polygon.outer.first()).map { Point.fromLngLat(it.lon, it.lat) }
-                Feature.fromGeometry(Polygon.fromLngLats(listOf(ring))).apply {
-                    addStringProperty("name", z.name)
-                    addStringProperty("kind", if (isStreet(z)) "street" else "lot")
+            .toList()
+        // Sosta su strada: corsia e linee blu degli stalli dove sono davvero (lato e disposizione da OSM).
+        // Il corridoio largo serve solo al rilevamento e non si disegna quando c'è la segnaletica.
+        val drawings = nearZones.associate { z -> z.id to z.street?.let { runCatching { StallGeometry.build(it) }.getOrNull() } }
+        val features = nearZones.flatMap { z ->
+            val d = drawings[z.id]
+            if (d != null && d.lanes.isNotEmpty()) {
+                d.lanes.map { lane ->
+                    val ring = (lane + lane.first()).map { Point.fromLngLat(it.lon, it.lat) }
+                    Feature.fromGeometry(Polygon.fromLngLats(listOf(ring))).apply { addStringProperty("kind", "lane") }
+                } + d.markings.map { m ->
+                    Feature.fromGeometry(LineString.fromLngLats(m.map { Point.fromLngLat(it.lon, it.lat) })).apply { addStringProperty("kind", "mark") }
                 }
-            }.toList()
-        s.getSourceAs<GeoJsonSource>(SRC_ZONES)?.setGeoJson(FeatureCollection.fromFeatures(near))
-        // Etichette "P ≈1,20 €/h" / "Gratis ora" al centro di ogni zona.
+            } else {
+                val ring = (z.polygon.outer + z.polygon.outer.first()).map { Point.fromLngLat(it.lon, it.lat) }
+                listOf(
+                    Feature.fromGeometry(Polygon.fromLngLats(listOf(ring))).apply {
+                        addStringProperty("name", z.name)
+                        addStringProperty("kind", if (isStreet(z)) "street" else "lot")
+                    },
+                )
+            }
+        }
+        s.getSourceAs<GeoJsonSource>(SRC_ZONES)?.setGeoJson(FeatureCollection.fromFeatures(features))
+        // Etichette "P ≈1,20 €/h" / "Gratis ora" al centro di ogni zona (o della corsia di sosta).
         val now = Clock.System.now()
         val density = ctx.resources.displayMetrics.density
-        val labels = zones.asSequence()
-            .filter { ref == null || GeoMath.distanceMeters(ref, it.polygon.outer.first()) < 6_000 }
-            .take(400)
-            .map { z ->
-                val calc = TariffCalculator(z)
-                val text = if (calc.isPaidAt(now)) (if (z.tariffNote != null) "≈" else "") + Format.rate(calc.centsPerHourAt(now)) else "Gratis ora"
-                val img = "sp-lbl-" + text.hashCode()
-                if (s.getImage(img) == null) s.addImage(img, MapArt.label(text, density))
-                val c = z.polygon.outer
-                Feature.fromGeometry(Point.fromLngLat(c.map { it.lon }.average(), c.map { it.lat }.average())).apply { addStringProperty("img", img) }
-            }.toList()
+        val labels = nearZones.map { z ->
+            val calc = TariffCalculator(z)
+            val text = if (calc.isPaidAt(now)) (if (z.tariffNote != null) "≈" else "") + Format.rate(calc.centsPerHourAt(now)) else "Gratis ora"
+            val img = "sp-lbl-" + text.hashCode()
+            if (s.getImage(img) == null) s.addImage(img, MapArt.label(text, density))
+            val c = z.polygon.outer
+            val at = drawings[z.id]?.labelAt
+            Feature.fromGeometry(Point.fromLngLat(at?.lon ?: c.map { it.lon }.average(), at?.lat ?: c.map { it.lat }.average())).apply { addStringProperty("img", img) }
+        }
         s.getSourceAs<GeoJsonSource>(SRC_LABELS)?.setGeoJson(FeatureCollection.fromFeatures(labels))
         s.getSourceAs<GeoJsonSource>(SRC_CAR)?.setGeoJson(
             FeatureCollection.fromFeatures(listOfNotNull(parked?.let { Feature.fromGeometry(Point.fromLngLat(it.lon, it.lat)) })),
@@ -405,6 +421,20 @@ private fun addParkingLayers(ctx: Context, s: Style, carIcon: Bitmap, dark: Bool
             PropertyFactory.lineWidth(Expression.interpolate(Expression.exponential(2f), Expression.zoom(), Expression.stop(15, 0.6f), Expression.stop(19, 2.4f))),
             PropertyFactory.lineDasharray(arrayOf(3f, 2f)),
         ),
+    )
+    // Sosta su strada ricostruita: corsia lungo il marciapiede e stalli disegnati con le linee blu.
+    s.addLayer(
+        FillLayer("sp-lane", SRC_ZONES).withFilter(Expression.eq(Expression.get("kind"), "lane")).withProperties(
+            PropertyFactory.fillColor(blue),
+            PropertyFactory.fillOpacity(if (dark) 0.30f else 0.22f),
+        ).also { it.setMinZoom(14f) },
+    )
+    s.addLayer(
+        LineLayer("sp-lane-marks", SRC_ZONES).withFilter(Expression.eq(Expression.get("kind"), "mark")).withProperties(
+            PropertyFactory.lineColor(if (dark) 0xFF60A5FA.toInt() else 0xFF1D4ED8.toInt()),
+            PropertyFactory.lineCap(Property.LINE_CAP_BUTT),
+            PropertyFactory.lineWidth(Expression.interpolate(Expression.exponential(2f), Expression.zoom(), Expression.stop(15, 0.5f), Expression.stop(20, 3.5f))),
+        ).also { it.setMinZoom(15f) },
     )
     s.addLayer(
         SymbolLayer("sp-labels", SRC_LABELS).withProperties(

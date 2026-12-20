@@ -7,12 +7,14 @@
 const q = new URLSearchParams(location.search);
 const mode = q.get('mode') || 'parked';
 const dark = q.get('dark') === '1';
-const car = [12.465442, 41.9010533];
+const car = [12.465429, 41.901107]; // in uno stallo di Lungotevere degli Altoviti
 const me = [12.4672, 41.9002];
+const video = q.get('video') === '1';
 const map = new maplibregl.Map({
   container: 'm', style: 'https://tiles.openfreemap.org/styles/' + (dark ? 'dark' : 'liberty'),
-  center: mode === 'parked' ? car : me, zoom: mode === 'parked' ? 18.1 : 16.8,
-  pitch: mode === 'parked' ? 60 : 55, bearing: mode === 'parked' ? -25 : 20, pixelRatio: 2,
+  center: video ? me : mode === 'parked' ? car : mode === 'street' ? [12.4652, 41.90100] : me,
+  zoom: video ? 16.8 : +(q.get('z') || (mode === 'parked' ? 18.1 : mode === 'street' ? 19.4 : 16.8)),
+  pitch: mode === 'drive' || video ? 55 : 60, bearing: video ? 20 : mode === 'parked' ? -25 : mode === 'street' ? -10 : 20, pixelRatio: 2,
   attributionControl: false, preserveDrawingBuffer: true,
 });
 async function img(name, url) { const r = await map.loadImage(url); map.addImage(name, r.data, { pixelRatio: 3 }); }
@@ -30,18 +32,17 @@ map.on('load', async () => {
   map.addSource('car', { type: 'geojson', data: { type: 'Point', coordinates: car } });
   map.addSource('me', { type: 'geojson', data: { type: 'Point', coordinates: me } });
   map.addLayer({ id: 'z3d', type: 'fill-extrusion', source: 'zones', filter: ['==', ['get', 'kind'], 'lot'], paint: { 'fill-extrusion-color': blue, 'fill-extrusion-height': 0.8, 'fill-extrusion-opacity': 0.5 } });
-  map.addLayer({ id: 'zs', type: 'fill', source: 'zones', filter: ['==', ['get', 'kind'], 'street'], paint: { 'fill-color': blue, 'fill-opacity': 0.12 } });
   map.addLayer({ id: 'zl', type: 'line', source: 'zones', filter: ['==', ['get', 'kind'], 'lot'], paint: { 'line-color': blue, 'line-width': 2.5 } });
-  map.addLayer({ id: 'sb', type: 'line', source: 'zones', filter: ['==', ['get', 'kind'], 'street'],
-    paint: { 'line-color': blue, 'line-width': ['interpolate', ['exponential', 2], ['zoom'], 15, 2, 19, 9] } });
-  map.addLayer({ id: 'ss', type: 'line', source: 'zones', filter: ['==', ['get', 'kind'], 'street'],
-    paint: { 'line-color': '#fff', 'line-width': ['interpolate', ['exponential', 2], ['zoom'], 15, 0.6, 19, 2.4], 'line-dasharray': [3, 2] } });
+  // Sosta su strada ricostruita (StallGeometry): corsia lungo il marciapiede e linee blu degli stalli.
+  map.addLayer({ id: 'lane', type: 'fill', source: 'zones', minzoom: 14, filter: ['==', ['get', 'kind'], 'lane'], paint: { 'fill-color': blue, 'fill-opacity': dark ? 0.30 : 0.22 } });
+  map.addLayer({ id: 'marks', type: 'line', source: 'zones', minzoom: 15, filter: ['==', ['get', 'kind'], 'mark'], layout: { 'line-cap': 'butt' },
+    paint: { 'line-color': dark ? '#60A5FA' : '#1D4ED8', 'line-width': ['interpolate', ['exponential', 2], ['zoom'], 15, 0.5, 20, 3.5] } });
   map.addLayer({ id: 'lbl', type: 'symbol', source: 'labels', minzoom: 15.5, layout: { 'icon-image': 'sp-label', 'icon-anchor': 'bottom', 'icon-pitch-alignment': 'viewport' } });
   if (mode === 'parked') {
     map.addLayer({ id: 'bay', type: 'symbol', source: 'car', layout: { 'icon-image': 'sp-bay', 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-pitch-alignment': 'map', 'icon-rotation-alignment': 'viewport' } });
     map.addLayer({ id: 'sign', type: 'symbol', source: 'car', layout: { 'icon-image': 'sp-sign', 'icon-anchor': 'bottom', 'icon-offset': [-62, -14], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-pitch-alignment': 'viewport' } });
     map.addLayer({ id: 'car', type: 'symbol', source: 'car', layout: { 'icon-image': 'sp-car', 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-pitch-alignment': 'viewport' } });
-  } else {
+  } else if (mode === 'drive') {
     map.addLayer({ id: 'me', type: 'symbol', source: 'me', layout: { 'icon-image': 'sp-me', 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-pitch-alignment': 'viewport' } });
   }
   map.once('idle', () => { document.title = 'ready'; });

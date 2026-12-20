@@ -100,6 +100,20 @@ si vedono per come sono: lungo la strada le strisce blu con gli stalli tratteggi
 raso come piastre blu, e sopra un'etichetta con la tariffa ("≈1,20 €/h" se indicativa,
 "Gratis ora" fuori orario). Anteprima su dati reali: `tools/map-preview`.
 
+**Sosta su strada com'è davvero (0.3.4).** Le strisce blu non sono più un corridoio largo
+attorno alla via: l'app ricostruisce dai tag OpenStreetMap **su quale lato** della strada si paga
+(`parking:left|right|both`), **come sono disposti gli stalli** (in linea, a spina di pesce a 45°,
+a pettine; `parking:{lato}:orientation` o lo schema vecchio `parking:lane:{lato}`) e a che distanza
+dall'asse sta il marciapiede (`width`, altrimenti corsie × 3,2 m o la classe della strada). Sulla
+mappa si vedono la corsia di sosta lungo il marciapiede e le **linee blu dei singoli stalli**
+(5 × 2 m in linea, larghi 2,5 m a spina e a pettine), lasciando liberi gli incroci; l'etichetta
+della tariffa sta sulla corsia. Esempio reale: Lungotevere degli Altoviti, sosta solo sul lato del
+fiume, in linea; sul lato opposto divieto di fermata, e lì l'app non disegna nulla. Il codice è
+in `shared/.../zone/StreetLayout.kt` (`StallGeometry`).
+Il **rilevamento** usa ancora il corridoio di 12 m per lato (tolleranza dell'errore GPS): la
+segnaletica è solo per la mappa. I parcheggi OSM già scaricati vengono riscaricati una volta
+per avere la nuova geometria.
+
 **Perché nella 0.2.0 la sosta non partiva.** Il parcheggio veniva rilevato, ma fuori da ogni zona
 conosciuta (o senza metodo di pagamento) la politica di avvio scartava la sosta **senza dirlo**.
 Ora ogni parcheggio rilevato viene registrato (segnaposto sulla mappa), l'esito è sempre
@@ -111,7 +125,8 @@ c'è la cronologia di cosa l'app ha capito (guida, sosta, discesa, rientro), sol
 la schermata principale lo propone). L'app interroga Overpass per il riquadro attorno a sé e
 importa:
 - strade con sosta a pagamento (`parking:*:fee`/`condition=ticket`, anche lo schema vecchio
-  `parking:condition:*`), come corridoio di 12 m per lato;
+  `parking:condition:*`): per il rilevamento un corridoio di 12 m per lato, sulla mappa la corsia
+  e gli stalli sul lato reale (vedi 0.3.4);
 - parcheggi a raso `amenity=parking` con `fee=yes`; esclusi interrati, multipiano, privati e
   riservati ai clienti.
 

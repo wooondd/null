@@ -37,6 +37,7 @@ import it.smartparking.android.monitoring.MonitoringScheduler
 import it.smartparking.android.ui.theme.Brand
 import it.smartparking.core.geo.GeoPoint
 import it.smartparking.core.zone.ParkingZone
+import it.smartparking.core.zone.StallGeometry
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.GeoPoint as OsmPoint
@@ -154,14 +155,19 @@ private fun FlatMap(zones: List<ParkingZone>, parked: ParkedCar?, center: GeoPoi
             .map { z -> z to it.smartparking.core.geo.GeoMath.distanceMeters(GeoPoint(c.latitude, c.longitude), z.polygon.outer.first()) }
             .filter { it.second < 6_000 }.sortedBy { it.second }.take(400)
             .forEach { (z, _) ->
-                view.overlays.add(0, Polygon(view).apply {
-                    points = z.polygon.outer.map { OsmPoint(it.lat, it.lon) } + OsmPoint(z.polygon.outer.first().lat, z.polygon.outer.first().lon)
-                    fillPaint.color = zoneFill
-                    outlinePaint.color = zoneStroke
-                    outlinePaint.strokeWidth = 4f
-                    title = z.name
-                    setOnClickListener { p, _, _ -> p.showInfoWindow(); true }
-                })
+                // Sulla mappa 2D: per le vie con sosta ricostruita la sola corsia lungo il marciapiede.
+                val lanes = z.street?.let { runCatching { StallGeometry.build(it).lanes }.getOrNull() }.orEmpty()
+                val rings = lanes.ifEmpty { listOf(z.polygon.outer) }
+                rings.forEach { ring ->
+                    view.overlays.add(0, Polygon(view).apply {
+                        points = ring.map { OsmPoint(it.lat, it.lon) } + OsmPoint(ring.first().lat, ring.first().lon)
+                        fillPaint.color = zoneFill
+                        outlinePaint.color = zoneStroke
+                        outlinePaint.strokeWidth = if (lanes.isEmpty()) 4f else 2f
+                        title = z.name
+                        setOnClickListener { p, _, _ -> p.showInfoWindow(); true }
+                    })
+                }
             }
         parked?.let { car ->
             view.overlays.add(Marker(view).apply {
@@ -200,13 +206,23 @@ private fun StaticMapPreview(showZone: Boolean, showCar: Boolean, dark: Boolean,
             )
             roads.forEach { (a, b) -> drawLine(road, a, b, strokeWidth = 18.dp.toPx()) }
             if (showZone) {
-                val p = Path().apply {
-                    moveTo(w * 0.05f, h * 0.465f); lineTo(w * 0.95f, h * 0.485f); lineTo(w * 0.95f, h * 0.515f); lineTo(w * 0.05f, h * 0.495f); close()
+                // Sosta su strada come sulla mappa 3D: corsia lungo il marciapiede (lato reale della via)
+                // e stalli in linea separati dalle linee blu.
+                fun yc(x: Float) = h * (0.48f + 0.02f * x / w)
+                val curb = 9.dp.toPx(); val inner = 3.5.dp.toPx()
+                val x0 = w * 0.05f; val x1 = w * 0.95f
+                val lane = Path().apply {
+                    moveTo(x0, yc(x0) - curb); lineTo(x1, yc(x1) - curb); lineTo(x1, yc(x1) - inner); lineTo(x0, yc(x0) - inner); close()
                 }
-                drawPath(p, Brand.Blue.copy(alpha = 0.28f))
-                drawPath(p, Brand.Blue.copy(alpha = 0.9f), style = Stroke(5.dp.toPx()))
-                // stalli tratteggiati delle strisce blu
-                drawPath(p, Color.White, style = Stroke(1.5.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(9.dp.toPx(), 6.dp.toPx()))))
+                val stall = if (dark) Color(0xFF60A5FA) else Color(0xFF1D4ED8)
+                drawPath(lane, Brand.Blue.copy(alpha = if (dark) 0.30f else 0.22f))
+                drawLine(stall, Offset(x0, yc(x0) - inner), Offset(x1, yc(x1) - inner), strokeWidth = 1.2.dp.toPx())
+                val step = 13.dp.toPx()
+                var x = x0
+                while (x <= x1 + 0.5f) {
+                    drawLine(stall, Offset(x, yc(x) - inner), Offset(x, yc(x) - curb), strokeWidth = 1.2.dp.toPx())
+                    x += step
+                }
                 val q = Path().apply {
                     moveTo(w * 0.62f, h * 0.06f); lineTo(w * 0.92f, h * 0.06f); lineTo(w * 0.92f, h * 0.24f); lineTo(w * 0.62f, h * 0.24f); close()
                 }

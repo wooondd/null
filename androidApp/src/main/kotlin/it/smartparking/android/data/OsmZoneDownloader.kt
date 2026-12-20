@@ -26,7 +26,13 @@ class OsmZoneDownloader(private val zones: ZoneRepository) {
         "https://overpass.kumi.systems/api/interpreter",
     )
 
-    private fun fileName(cellId: String) = "osm-$cellId.json"
+    // v2: le zone su strada portano lato e disposizione degli stalli. I file della versione
+    // precedente non li hanno: si eliminano e l'area viene riscaricata al prossimo avvio.
+    private fun fileName(cellId: String) = "osm-v2-$cellId.json"
+
+    init {
+        zones.deleteLocalPacks { it.startsWith("osm-") && !it.startsWith("osm-v2-") }
+    }
 
     fun hasDataFor(point: GeoPoint): Boolean = zones.hasLocalPack(fileName(OsmParkingImporter.cellAround(point).first))
 

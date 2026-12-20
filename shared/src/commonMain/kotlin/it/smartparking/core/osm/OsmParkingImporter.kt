@@ -4,6 +4,10 @@ import it.smartparking.core.geo.GeoMath
 import it.smartparking.core.geo.GeoPoint
 import it.smartparking.core.zone.BandDto
 import it.smartparking.core.zone.HolidayTreatment
+import it.smartparking.core.zone.StallOrientation
+import it.smartparking.core.zone.StreetLayoutDto
+import it.smartparking.core.zone.StreetSide
+import it.smartparking.core.zone.StreetSideDto
 import it.smartparking.core.zone.ZoneDataSource
 import it.smartparking.core.zone.ZoneDto
 import it.smartparking.core.zone.ZonePack
@@ -39,7 +43,8 @@ data class CityTariff(val city: String, val center: GeoPoint, val radiusMeters: 
  * Cosa viene importato (dati reali, licenza ODbL):
  * - strade con sosta su strada a pagamento: `parking:{both|left|right}:fee=yes` o
  *   `parking:{lato}:condition=ticket` (anche lo schema precedente `parking:condition:{lato}`);
- *   la zona è un corridoio attorno alla strada, perché OSM non riporta la posizione esatta degli stalli;
+ *   la zona per il RILEVAMENTO è un corridoio largo attorno alla strada (tolleranza GPS); per la MAPPA si
+ *   ricostruiscono lato, disposizione e linee degli stalli ([StreetLayoutDto]), con carreggiata stimata se manca `width`;
  * - parcheggi a raso a pagamento (`amenity=parking` + `fee=yes`), esclusi interrati, multipiano e privati.
  *
  * Tariffe e orari arrivano da `charge`, `fee:conditional`, `maxstay` quando presenti; altrimenti
@@ -125,6 +130,7 @@ object OsmParkingImporter {
             ring = corridor(geom, STREET_HALF_WIDTH_M)
             name = tags["name"] ?: "Strada con sosta a pagamento"
         }
+        val street = if (isLot) null else streetLayout(tags, geom)
 
         fun tag(vararg keys: String) = keys.firstNotNullOfOrNull { k -> tags[k]?.takeIf { it.isNotBlank() } }
         val sideKeys = listOfNotNull(side, "both").distinct()
@@ -153,8 +159,59 @@ object OsmParkingImporter {
             maxStayMinutes = maxStayText?.let(::parseMaxStayMinutes),
             source = ZoneDataSource.COMMUNITY,
             tariffNote = "$tariffPart, $hoursPart. Verifica sempre il cartello.",
+            street = street,
         )
     }
+
+    // ------------------------------------------------------------------ sosta su strada
+
+    private fun paid(tags: Map<String, String>, s: String) =
+        tags["parking:$s:fee"]?.startsWith("yes") == true ||
+            tags["parking:$s:condition"]?.contains("ticket") == true ||
+            tags["parking:condition:$s"]?.contains("ticket") == true
+
+    /**
+     * Lati con sosta a pagamento, disposizione degli stalli e distanza dall'asse, dai tag OSM.
+     * La larghezza della carreggiata viene da `width`, altrimenti da `lanes` o dalla classe della
+     * strada: è una stima, dichiarata in [StreetSideDto.widthEstimated].
+     */
+    internal fun streetLayout(tags: Map<String, String>, geom: List<GeoPoint>): StreetLayoutDto? {
+        val sides = buildList {
+            if (paid(tags, "both") || paid(tags, "left")) add(StreetSide.LEFT)
+            if (paid(tags, "both") || paid(tags, "right")) add(StreetSide.RIGHT)
+        }
+        if (sides.isEmpty() || geom.size < 2) return null
+        val declared = tags["width"]?.let(::parseMeters)?.takeIf { it in 2.5..40.0 }
+        val lanes = tags["lanes"]?.trim()?.toIntOrNull()?.takeIf { it in 1..8 }
+        val carriageway = declared ?: lanes?.let { it * 3.2 } ?: when (tags["highway"]) {
+            "primary", "trunk" -> 9.0
+            "secondary" -> 8.0
+            "tertiary" -> 7.0
+            "service", "living_street", "pedestrian" -> 4.5
+            else -> 6.0
+        }
+        return StreetLayoutDto(
+            line = geom.map { listOf(round6(it.lat), round6(it.lon)) },
+            sides = sides.map { side ->
+                val s = side.name.lowercase()
+                val o = listOf("parking:$s:orientation", "parking:both:orientation", "parking:lane:$s", "parking:lane:both")
+                    .firstNotNullOfOrNull { k -> orientation(tags[k]) } ?: StallOrientation.PARALLEL
+                StreetSideDto(side, o, curbOffsetMeters = round2(carriageway / 2), widthEstimated = declared == null)
+            },
+        )
+    }
+
+    private fun orientation(v: String?) = when (v?.trim()) {
+        "parallel" -> StallOrientation.PARALLEL
+        "diagonal" -> StallOrientation.DIAGONAL
+        "perpendicular" -> StallOrientation.PERPENDICULAR
+        else -> null
+    }
+
+    internal fun parseMeters(text: String): Double? =
+        Regex("""^\s*(\d+(?:[.,]\d+)?)\s*(?:m)?\s*$""").find(text)?.groupValues?.get(1)?.replace(',', '.')?.toDoubleOrNull()
+
+    private fun round2(v: Double) = (v * 100).roundToLong() / 100.0
 
     // ------------------------------------------------------------------ geometria
 

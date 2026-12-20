@@ -8,9 +8,12 @@ sullo stesso stile OpenFreeMap, per vedere palazzi, zone, auto e stallo su dati 
 ./gradlew :androidApp:testDebugUnitTest --tests '*Car3DRenderTest*'   # esporta le immagini
 cd tools/map-preview
 cp ../../androidApp/build/outputs/roborazzi/sprites/*.png .
-python3 -I make_zones.py ../../shared/src/jvmTest/resources/osm/roma.json
+../../gradlew -p ../.. :shared:jvmTest --tests '*MapPreviewExport*'   # zone dal codice dell'app
+cp ../../shared/build/map-preview/*.geojson .
 npm i maplibre-gl@4
-node shot.js        # parked.png, drive.png, parked-dark.png (serve Playwright + Chromium)
+node shot.js        # parked.png, drive.png, parked-dark.png, street.png (serve Playwright + Chromium)
+node video.js       # fotogrammi in frames/: volo dalla posizione all'auto nello stallo
+ffmpeg -framerate 30 -i frames/%04d.png -c:v libx264 -pix_fmt yuv420p -crf 20 video.mp4
 ```
 
 Rete necessaria: `tiles.openfreemap.org`. Se cambi gli strati nell'app, aggiorna anche `index.html`.

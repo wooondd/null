@@ -2,3 +2,6 @@ node_modules/
 *.png
 *.geojson
 package*.json
+frames/
+*.mp4
+*.webm

@@ -93,6 +93,14 @@ class ZoneRepository(private val context: Context) {
         reload()
     }
 
+    /** Elimina i pacchetti scaricati il cui nome soddisfa [match] (es. cache di un formato precedente). */
+    fun deleteLocalPacks(match: (String) -> Boolean) {
+        val old = localDir.listFiles { f -> f.extension == "json" && match(f.name) }.orEmpty()
+        if (old.isEmpty()) return
+        old.forEach { it.delete() }
+        reload()
+    }
+
     fun hasLocalPack(fileName: String) = File(localDir, fileName).exists()
 
     fun localPack(fileName: String): ZonePack? = File(localDir, fileName).takeIf { it.exists() }?.let { runCatching { ZonePack.parse(it.readText()) }.getOrNull() }
