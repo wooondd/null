@@ -2,7 +2,10 @@ package it.smartparking.android.ui
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.animation.ValueAnimator
+import android.graphics.Bitmap
 import android.os.Bundle
+import android.view.animation.OvershootInterpolator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -14,15 +17,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.content.ContextCompat
-import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import it.smartparking.android.R
 import it.smartparking.android.data.ParkedCar
 import it.smartparking.android.monitoring.MonitoringScheduler
+import it.smartparking.android.ui.car.MapArt
 import it.smartparking.android.ui.theme.Brand
+import kotlinx.coroutines.delay
 import it.smartparking.core.geo.GeoMath
 import it.smartparking.core.geo.GeoPoint
 import it.smartparking.core.zone.ParkingZone
@@ -66,6 +68,8 @@ fun ParkingMap3D(
     dark: Boolean,
     tilted: Boolean,
     recenter: Int,
+    carIcon: Bitmap,
+    focusCar: Int,
     modifier: Modifier = Modifier,
 ) {
     val ctx = LocalContext.current
@@ -90,7 +94,7 @@ fun ParkingMap3D(
                 val start = center?.let { LatLng(it.lat, it.lon) } ?: parked?.let { LatLng(it.lat, it.lon) } ?: LatLng(41.9028, 12.4964)
                 m.cameraPosition = CameraPosition.Builder().target(start).zoom(ZOOM).tilt(if (tilted) TILT_3D else 0.0).build()
                 m.setStyle(Style.Builder().fromUri(if (dark) STYLE_DARK else STYLE_LIGHT)) { s ->
-                    addParkingLayers(ctx, s)
+                    addParkingLayers(ctx, s, carIcon)
                     enableLocation(ctx, m, s)
                     map = m
                     style = s
@@ -140,13 +144,32 @@ fun ParkingMap3D(
         )
     }
 
-    // Inquadra la posizione dell'utente appena è nota (all'apertura dell'app).
-    LaunchedEffect(map, center) {
+    // Auto personalizzata: se cambia carrozzeria o colore si aggiorna l'immagine.
+    LaunchedEffect(style, carIcon) { style?.addImage(IMG_CAR, carIcon) }
+
+    // All'apertura: prima la posizione dell'utente; se c'è un'auto parcheggiata, poi un volo
+    // ravvicinato in 3D sull'auto nel suo stallo.
+    var flownToCar by remember { mutableStateOf(false) }
+    LaunchedEffect(map, center, parked) {
         val m = map ?: return@LaunchedEffect
-        if (framed) return@LaunchedEffect
-        val target = center?.let { LatLng(it.lat, it.lon) } ?: lastKnown(m) ?: return@LaunchedEffect
-        framed = true
-        m.animateCamera(CameraUpdateFactory.newCameraPosition(cameraAt(m, target, tilted)), 900)
+        if (!framed) {
+            val target = center?.let { LatLng(it.lat, it.lon) } ?: lastKnown(m)
+            if (target != null) {
+                framed = true
+                m.animateCamera(CameraUpdateFactory.newCameraPosition(cameraAt(m, target, tilted)), 900)
+            }
+        }
+        if (parked != null && !flownToCar) {
+            flownToCar = true
+            delay(if (framed) 1_100 else 300)
+            flyToCar(m, parked)
+            style?.let { popCar(it) }
+        }
+    }
+    LaunchedEffect(focusCar) {
+        if (focusCar == 0) return@LaunchedEffect
+        val m = map ?: return@LaunchedEffect
+        parked?.let { flyToCar(m, it); style?.let(::popCar) }
     }
 
     // Pulsante "la mia posizione".
@@ -174,6 +197,29 @@ fun ParkingMap3D(
 private const val SRC_ZONES = "sp-zones"
 private const val SRC_CAR = "sp-car"
 private const val IMG_CAR = "sp-car-3d"
+private const val IMG_BAY = "sp-bay"
+private const val IMG_SIGN = "sp-sign"
+private const val LAYER_CAR = "sp-car"
+
+/** Volo verso l'auto: zoom ravvicinato, vista inclinata e una leggera rotazione. */
+private fun flyToCar(m: MapLibreMap, car: ParkedCar) {
+    val pos = CameraPosition.Builder()
+        .target(LatLng(car.lat, car.lon)).zoom(18.6).tilt(60.0)
+        .bearing(m.cameraPosition.bearing - 25.0).build()
+    m.animateCamera(CameraUpdateFactory.newCameraPosition(pos), 2_200)
+}
+
+/** L'auto "atterra" nello stallo con un piccolo rimbalzo. */
+private fun popCar(s: Style) {
+    val layer = s.getLayerAs<SymbolLayer>(LAYER_CAR) ?: return
+    ValueAnimator.ofFloat(0.2f, 1f).apply {
+        startDelay = 1_400
+        duration = 650
+        interpolator = OvershootInterpolator(2.2f)
+        addUpdateListener { runCatching { layer.setProperties(PropertyFactory.iconSize(it.animatedValue as Float)) } }
+        start()
+    }
+}
 
 private fun cameraAt(m: MapLibreMap, target: LatLng, tilted: Boolean) =
     CameraPosition.Builder().target(target).zoom(maxOf(m.cameraPosition.zoom, 16.0)).tilt(if (tilted) TILT_3D else 0.0)
@@ -184,7 +230,7 @@ private fun lastKnown(m: MapLibreMap): LatLng? = runCatching {
     m.locationComponent.takeIf { it.isLocationComponentActivated }?.lastKnownLocation?.let { LatLng(it.latitude, it.longitude) }
 }.getOrNull()
 
-private fun addParkingLayers(ctx: Context, s: Style) {
+private fun addParkingLayers(ctx: Context, s: Style, carIcon: Bitmap) {
     val blue = Brand.Blue.toArgb()
     s.addSource(GeoJsonSource(SRC_ZONES, FeatureCollection.fromFeatures(emptyList())))
     s.addSource(GeoJsonSource(SRC_CAR, FeatureCollection.fromFeatures(emptyList())))
@@ -203,11 +249,37 @@ private fun addParkingLayers(ctx: Context, s: Style) {
             PropertyFactory.lineWidth(2.5f),
         ),
     )
-    ContextCompat.getDrawable(ctx, R.drawable.ic_car_3d)?.let { s.addImage(IMG_CAR, it.toBitmap()) }
+    val density = ctx.resources.displayMetrics.density
+    s.addImage(IMG_CAR, carIcon)
+    s.addImage(IMG_BAY, MapArt.bay(density))
+    s.addImage(IMG_SIGN, MapArt.sign(density))
+    // Stallo dipinto a terra: steso sulla mappa (segue l'inclinazione), sempre orizzontale sullo schermo.
     s.addLayer(
-        SymbolLayer("sp-car", SRC_CAR).withProperties(
-            PropertyFactory.iconImage(IMG_CAR),
+        SymbolLayer("sp-bay", SRC_CAR).withProperties(
+            PropertyFactory.iconImage(IMG_BAY),
+            PropertyFactory.iconAnchor(Property.ICON_ANCHOR_CENTER),
+            PropertyFactory.iconAllowOverlap(true),
+            PropertyFactory.iconIgnorePlacement(true),
+            PropertyFactory.iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_MAP),
+            PropertyFactory.iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_VIEWPORT),
+        ),
+    )
+    // Cartello "P" in piedi accanto allo stallo.
+    s.addLayer(
+        SymbolLayer("sp-sign", SRC_CAR).withProperties(
+            PropertyFactory.iconImage(IMG_SIGN),
             PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+            PropertyFactory.iconOffset(arrayOf(-62f, -14f)),
+            PropertyFactory.iconAllowOverlap(true),
+            PropertyFactory.iconIgnorePlacement(true),
+            PropertyFactory.iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_VIEWPORT),
+        ),
+    )
+    // L'auto 3D: il centro dell'immagine è il punto a terra sotto l'auto.
+    s.addLayer(
+        SymbolLayer(LAYER_CAR, SRC_CAR).withProperties(
+            PropertyFactory.iconImage(IMG_CAR),
+            PropertyFactory.iconAnchor(Property.ICON_ANCHOR_CENTER),
             PropertyFactory.iconAllowOverlap(true),
             PropertyFactory.iconIgnorePlacement(true),
             PropertyFactory.iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_VIEWPORT),

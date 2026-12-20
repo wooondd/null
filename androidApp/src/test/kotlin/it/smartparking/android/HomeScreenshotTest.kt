@@ -1,5 +1,6 @@
 package it.smartparking.android
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.dp
@@ -50,6 +51,7 @@ class HomeScreenshotTest {
         healthText = when (health) { HealthLevel.OK -> "Tutto pronto"; HealthLevel.WARNING -> "Funziona con limitazioni"; else -> "Serve un'azione" },
         simulation = true, mode = mode, zones = zones, parked = parked, center = GeoPoint(41.9009, 12.4833),
         nearbyZones = 6, osmEnabled = true, osmBusy = false, vehicleLabel = "Panda · AB123CD", message = null,
+        carBody = it.smartparking.android.data.CarBody.UTILITARIA, carColor = 0xFFDC2626.toInt(),
     )
 
     private fun shot(name: String, s: HomeState, dark: Boolean = false) {
@@ -90,5 +92,20 @@ class HomeScreenshotTest {
             )
         }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/09-gettone-auto-3d.png")
+    }
+
+    @Test fun carPicker() {
+        compose.setContent {
+            SmartParkingTheme(dark = false) {
+                androidx.compose.material3.Surface {
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(20.dp)) {
+                        it.smartparking.android.ui.car.CarPicker(
+                            it.smartparking.android.data.CarBody.SPORTIVA, 0xFFF97316.toInt(), false, {}, {},
+                        )
+                    }
+                }
+            }
+        }
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/11-scelta-auto.png")
     }
 }

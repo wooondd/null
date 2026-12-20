@@ -82,6 +82,16 @@ Pulsanti sulla mappa: **2D/3D** e **la mia posizione**; la posizione mostra anch
 Spegnendo *Mappa 3D* si torna alla mappa semplice osmdroid. Gli APK sono divisi per processore
 (`arm64-v8a` per quasi tutti i telefoni recenti) più uno universale.
 
+**La tua auto in 3D (0.3.2).** In *Veicoli → Personalizza* (o quando aggiungi un veicolo) scegli
+carrozzeria (utilitaria, berlina, coupé, sportiva, SUV, station wagon; per le moto una moto) e
+colore. L'auto è un vero modello 3D disegnato dall'app (`ui/car/Car3D.kt`: profilo laterale
+smussato ed estruso, abitacolo più stretto, vetri, ruote cilindriche, fari, ombra), senza file da
+scaricare. Sulla mappa l'auto parcheggiata poggia su uno stallo dipinto a terra con la "P" e ha
+accanto il cartello del parcheggio; all'apertura, dopo aver inquadrato la tua posizione, la mappa
+vola sull'auto (zoom ravvicinato, vista inclinata) e l'auto "atterra" con un piccolo rimbalzo.
+Il pulsante con l'auto sulla mappa ripete il volo. Tavola di tutte le carrozzerie:
+`./gradlew :androidApp:testDebugUnitTest --tests '*Car3DRenderTest*'`.
+
 **Perché nella 0.2.0 la sosta non partiva.** Il parcheggio veniva rilevato, ma fuori da ogni zona
 conosciuta (o senza metodo di pagamento) la politica di avvio scartava la sosta **senza dirlo**.
 Ora ogni parcheggio rilevato viene registrato (segnaposto sulla mappa), l'esito è sempre

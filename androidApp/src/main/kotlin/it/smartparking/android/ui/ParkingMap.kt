@@ -47,6 +47,15 @@ import org.osmdroid.views.overlay.Polygon
 import org.osmdroid.views.overlay.mylocation.GpsMyLocationProvider
 import org.osmdroid.views.overlay.mylocation.MyLocationNewOverlay
 import java.io.File
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.withTransform
+import it.smartparking.android.ui.car.MapArt
+import android.graphics.Bitmap
+import android.graphics.drawable.BitmapDrawable
+import androidx.compose.ui.platform.LocalDensity
+import it.smartparking.android.data.CarBody
+import it.smartparking.android.data.CarColors
+import it.smartparking.android.ui.car.Car3D
 
 /** Nei test di screenshot (Robolectric) la mappa reale non può scaricare tile: si disegna un'anteprima. */
 val LocalStaticMap = compositionLocalOf { false }
@@ -80,23 +89,26 @@ fun ParkingMap(
     use3d: Boolean = false,
     tilted: Boolean = true,
     recenter: Int = 0,
+    carIcon: Bitmap? = null,
+    focusCar: Int = 0,
 ) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     if (LocalInspectionMode.current || LocalStaticMap.current) {
-        StaticMapPreview(zones.isNotEmpty(), parked != null, dark, modifier)
+        StaticMapPreview(zones.isNotEmpty(), parked != null, dark, modifier, carIcon)
         return
     }
     if (use3d) {
-        ParkingMap3D(zones, parked, center, dark, tilted, recenter, modifier)
+        val icon = carIcon ?: Car3D.render(CarBody.BERLINA, false, CarColors.default, (96 * LocalDensity.current.density).toInt())
+        ParkingMap3D(zones, parked, center, dark, tilted, recenter, icon, focusCar, modifier)
         return
     }
-    FlatMap(zones, parked, center, dark, recenter, modifier)
+    FlatMap(zones, parked, center, dark, recenter, carIcon, modifier)
 }
 
 /** Mappa semplice (osmdroid, tile raster CARTO): alternativa se la mappa 3D dà problemi sul telefono. */
 @SuppressLint("MissingPermission")
 @Composable
-private fun FlatMap(zones: List<ParkingZone>, parked: ParkedCar?, center: GeoPoint?, dark: Boolean, recenter: Int, modifier: Modifier) {
+private fun FlatMap(zones: List<ParkingZone>, parked: ParkedCar?, center: GeoPoint?, dark: Boolean, recenter: Int, carIcon: Bitmap?, modifier: Modifier) {
     val ctx = LocalContext.current
     val zoneFill = Brand.Blue.copy(alpha = 0.22f).toArgb()
     val zoneStroke = Brand.Blue.copy(alpha = 0.85f).toArgb()
@@ -149,8 +161,8 @@ private fun FlatMap(zones: List<ParkingZone>, parked: ParkedCar?, center: GeoPoi
         parked?.let { car ->
             view.overlays.add(Marker(view).apply {
                 position = OsmPoint(car.lat, car.lon)
-                icon = ContextCompat.getDrawable(view.context, R.drawable.ic_car_pin)
-                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                icon = carIcon?.let { BitmapDrawable(view.context.resources, it) } ?: ContextCompat.getDrawable(view.context, R.drawable.ic_car_pin)
+                if (carIcon != null) setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER) else setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
                 title = "La tua auto"
                 snippet = car.zoneName ?: car.outcome
             })
@@ -161,7 +173,11 @@ private fun FlatMap(zones: List<ParkingZone>, parked: ParkedCar?, center: GeoPoi
 
 /** Anteprima disegnata (screenshot, anteprime): strade stilizzate, una zona e i segnaposto. */
 @Composable
-private fun StaticMapPreview(showZone: Boolean, showCar: Boolean, dark: Boolean, modifier: Modifier) {
+private fun StaticMapPreview(showZone: Boolean, showCar: Boolean, dark: Boolean, modifier: Modifier, carIcon: Bitmap? = null) {
+    val density = LocalDensity.current.density
+    val bay = remember(density) { MapArt.bay(density).asImageBitmap() }
+    val sign = remember(density) { MapArt.sign(density).asImageBitmap() }
+    val car = remember(carIcon) { carIcon?.asImageBitmap() }
     val bg = if (dark) Color(0xFF1B2333) else Color(0xFFEFF1EC)
     val road = if (dark) Color(0xFF2E3A52) else Color.White
     val block = if (dark) Color(0xFF222B3D) else Color(0xFFE3E6DF)
@@ -193,25 +209,17 @@ private fun StaticMapPreview(showZone: Boolean, showCar: Boolean, dark: Boolean,
             drawCircle(Color.White, 11.dp.toPx(), Offset(w * 0.42f, h * 0.36f))
             drawCircle(Brand.Blue, 8.dp.toPx(), Offset(w * 0.42f, h * 0.36f))
             if (showCar) {
+                // Come sulla mappa 3D: stallo a terra (schiacciato dalla prospettiva), cartello, auto.
                 val c = Offset(w * 0.55f, h * 0.47f)
-                drawCircle(Color.White, 21.dp.toPx(), c)
-                drawCircle(Brand.Sun, 18.dp.toPx(), c)
+                withTransform({ scale(1f, 0.62f, c) }) {
+                    drawImage(bay, Offset(c.x - bay.width / 2f, c.y - bay.height / 2f))
+                }
+                drawImage(sign, Offset(c.x - 62 * density - sign.width / 2f, c.y - 14 * density - sign.height))
+                if (car != null) drawImage(car, Offset(c.x - car.width / 2f, c.y - car.height / 2f))
+                else { drawCircle(Color.White, 21.dp.toPx(), c); drawCircle(Brand.Sun, 18.dp.toPx(), c) }
             }
         }
-        if (showCar) Text("P", style = MaterialTheme.typography.titleLarge, color = Brand.Ink,
-            modifier = Modifier.align(Alignment.TopStart).padding(start = 0.dp).fillMaxSize().wrapCar())
     }
 }
 
-private fun Modifier.wrapCar(): Modifier = this.then(
-    Modifier.layoutPercent(0.55f, 0.47f),
-)
 
-private fun Modifier.layoutPercent(fx: Float, fy: Float): Modifier = this.then(
-    Modifier.layout { measurable, constraints ->
-        val p = measurable.measure(androidx.compose.ui.unit.Constraints())
-        layout(constraints.maxWidth, constraints.maxHeight) {
-            p.place((constraints.maxWidth * fx - p.width / 2f).toInt(), (constraints.maxHeight * fy - p.height / 2f).toInt())
-        }
-    },
-)

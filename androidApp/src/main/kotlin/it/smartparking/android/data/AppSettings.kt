@@ -20,7 +20,34 @@ data class Vehicle(
     val bluetoothAddress: String? = null,
     /** Veicolo usato quando la connessione non identifica l'auto (es. Android Auto). */
     val isDefault: Boolean = false,
+    /** Aspetto sulla mappa: carrozzeria e colore (solo grafica). */
+    val body: CarBody = CarBody.BERLINA,
+    val color: Int = CarColors.default,
 )
+
+@Serializable
+enum class CarBody(val label: String) {
+    UTILITARIA("Utilitaria"),
+    BERLINA("Berlina"),
+    COUPE("Coupé"),
+    SPORTIVA("Sportiva"),
+    SUV("SUV"),
+    STATION_WAGON("Station wagon"),
+}
+
+object CarColors {
+    const val default: Int = 0xFF2563EB.toInt()
+    val all: List<Pair<String, Int>> = listOf(
+        "Blu" to 0xFF2563EB.toInt(),
+        "Rosso" to 0xFFDC2626.toInt(),
+        "Bianco" to 0xFFF1F5F9.toInt(),
+        "Nero" to 0xFF1F2937.toInt(),
+        "Grigio" to 0xFF94A3B8.toInt(),
+        "Giallo" to 0xFFFACC15.toInt(),
+        "Verde" to 0xFF16A34A.toInt(),
+        "Arancione" to 0xFFF97316.toInt(),
+    )
+}
 
 data class SettingsState(
     val onboardingDone: Boolean,

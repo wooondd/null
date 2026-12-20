@@ -13,8 +13,8 @@ android {
         applicationId = "it.smartparking.android"
         minSdk = 29 // Android 10: permesso di localizzazione in background separato
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.3.1-alpha"
+        versionCode = 5
+        versionName = "0.3.2-alpha"
         // Fase 2: gestore e pagamenti simulati. Diventa false solo con integrazioni reali (Fase 3).
         buildConfigField("boolean", "SIMULATION_MODE", "true")
     }

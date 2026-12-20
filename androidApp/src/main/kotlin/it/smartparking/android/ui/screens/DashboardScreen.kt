@@ -162,6 +162,9 @@ fun DashboardScreen(g: AppGraph, nav: NavController) {
         vehicleLabel = settings.defaultVehicle?.let { "${it.name} · ${it.plate}" },
         message = message,
         map3d = settings.map3d,
+        carBody = settings.defaultVehicle?.body ?: it.smartparking.android.data.CarBody.BERLINA,
+        carColor = settings.defaultVehicle?.color ?: it.smartparking.android.data.CarColors.default,
+        motorcycle = settings.defaultVehicle?.type == it.smartparking.core.zone.VehicleType.MOTORCYCLE,
     )
     HomeContent(state, actions)
 

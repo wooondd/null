@@ -34,6 +34,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalDensity
+import it.smartparking.android.data.CarBody
+import it.smartparking.android.data.CarColors
+import it.smartparking.android.ui.car.Car3D
+import it.smartparking.android.ui.car.CarImage
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -94,6 +99,10 @@ data class HomeState(
     val message: String?,
     /** Mappa 3D (MapLibre) o semplice (osmdroid), da Impostazioni. */
     val map3d: Boolean = true,
+    /** Aspetto dell'auto sulla mappa (dal veicolo predefinito). */
+    val carBody: CarBody = CarBody.BERLINA,
+    val carColor: Int = CarColors.default,
+    val motorcycle: Boolean = false,
 )
 
 class HomeActions(
@@ -111,10 +120,15 @@ class HomeActions(
 fun HomeContent(state: HomeState, actions: HomeActions) {
     var recenter by remember { mutableIntStateOf(0) }
     var tilted by rememberSaveable { mutableStateOf(true) }
+    var focusCar by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current.density
+    val carIcon = remember(state.carBody, state.carColor, state.motorcycle, density) {
+        Car3D.render(state.carBody, state.motorcycle, state.carColor, (116 * density).toInt())
+    }
     Box(Modifier.fillMaxSize()) {
         ParkingMap(
             state.zones, state.parked, state.center, Modifier.fillMaxSize(),
-            use3d = state.map3d, tilted = tilted, recenter = recenter,
+            use3d = state.map3d, tilted = tilted, recenter = recenter, carIcon = carIcon, focusCar = focusCar,
         )
 
         // In alto: stato del sistema e contrassegno DEMO, sempre visibili.
@@ -150,6 +164,7 @@ fun HomeContent(state: HomeState, actions: HomeActions) {
                             }
                         }
                     }
+                    if (state.parked != null) RoundIconButton(Icons.Default.DirectionsCar, "Vai alla mia auto", { focusCar++ }, size = 52)
                     RoundIconButton(Icons.Default.MyLocation, "La mia posizione", { recenter++ }, size = 52)
                 }
             }
@@ -200,8 +215,17 @@ private fun ModeCard(state: HomeState, a: HomeActions) {
             state.vehicleLabel?.let { Spacer(Modifier.height(10.dp)); InfoLine(it) }
         }
         is HomeMode.Parked -> {
-            Header(Icons.Default.LocalParking, Brand.Ink, Brand.Sun, "La tua auto è qui",
-                listOfNotNull(m.car.zoneName, m.car.outcome, "dalle ${Format.time(m.car.at)}").joinToString(" · "))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CarImage(state.carBody, state.carColor, state.motorcycle, 64.dp)
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text(if (state.motorcycle) "La tua moto è qui" else "La tua auto è qui", style = MaterialTheme.typography.headlineSmall)
+                    Text(
+                        listOfNotNull(m.car.zoneName, m.car.outcome, "dalle ${Format.time(m.car.at)}").joinToString(" · "),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             Spacer(Modifier.height(16.dp))
             if (m.zoneKnown || !state.simulation) BigButton("Avvia sosta", a.onStartHere, icon = Icons.Default.PlayArrow)
             else BigButton("Simula una sosta qui", a.onSimulateHere, icon = Icons.Default.PlayArrow)

@@ -36,7 +36,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import it.smartparking.android.AppGraph
+import it.smartparking.android.data.CarBody
+import it.smartparking.android.data.CarColors
 import it.smartparking.android.data.Vehicle
+import it.smartparking.android.ui.car.CarImage
+import it.smartparking.android.ui.car.CarPicker
 import it.smartparking.android.ui.ScreenBar
 import it.smartparking.android.ui.SectionCard
 import it.smartparking.core.zone.VehicleType
@@ -54,7 +58,10 @@ fun VehiclesScreen(g: AppGraph, onBack: () -> Unit) {
     var name by remember { mutableStateOf("") }
     var plate by remember { mutableStateOf("") }
     var type by remember { mutableStateOf(VehicleType.CAR) }
+    var body by remember { mutableStateOf(CarBody.BERLINA) }
+    var color by remember { mutableStateOf(CarColors.default) }
     var pickFor by remember { mutableStateOf<Vehicle?>(null) }
+    var styleFor by remember { mutableStateOf<Vehicle?>(null) }
 
     val btPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
@@ -68,9 +75,17 @@ fun VehiclesScreen(g: AppGraph, onBack: () -> Unit) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             settings.vehicles.forEach { v ->
                 SectionCard {
-                    Text("${v.name} · ${v.plate}", style = MaterialTheme.typography.titleMedium)
-                    Text(if (v.type == VehicleType.CAR) "Automobile" else "Motociclo", style = MaterialTheme.typography.bodySmall)
-                    Text("Bluetooth: ${v.bluetoothAddress ?: "non associato"}", style = MaterialTheme.typography.bodySmall)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CarImage(v.body, v.color, v.type == VehicleType.MOTORCYCLE, 96.dp)
+                        Column(Modifier.padding(start = 8.dp)) {
+                            Text("${v.name} · ${v.plate}", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                if (v.type == VehicleType.CAR) v.body.label else "Motociclo",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            Text("Bluetooth: ${v.bluetoothAddress ?: "non associato"}", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = {
                             // BLUETOOTH_CONNECT esiste da Android 12; prima l'elenco dei dispositivi associati è libero.
@@ -82,6 +97,7 @@ fun VehiclesScreen(g: AppGraph, onBack: () -> Unit) {
                                 pickFor = v
                             }
                         }) { Text("Associa Bluetooth") }
+                        TextButton(onClick = { styleFor = v }) { Text("Personalizza") }
                         if (!v.isDefault) TextButton(onClick = { save { l -> l.map { it.copy(isDefault = it.id == v.id) } } }) { Text("Predefinito") }
                         TextButton(onClick = { save { l -> l.filterNot { it.id == v.id } } }) { Text("Elimina") }
                     }
@@ -96,10 +112,11 @@ fun VehiclesScreen(g: AppGraph, onBack: () -> Unit) {
                     FilterChip(type == VehicleType.CAR, { type = VehicleType.CAR }, label = { Text("Auto") })
                     FilterChip(type == VehicleType.MOTORCYCLE, { type = VehicleType.MOTORCYCLE }, label = { Text("Moto") })
                 }
+                CarPicker(body, color, type == VehicleType.MOTORCYCLE, { body = it }, { color = it })
                 val valid = name.isNotBlank() && PLATE.matches(plate)
                 Button(
                     onClick = {
-                        save { it + Vehicle(UUID.randomUUID().toString(), name.trim(), plate, type) }
+                        save { it + Vehicle(UUID.randomUUID().toString(), name.trim(), plate, type, body = body, color = color) }
                         name = ""; plate = ""
                     },
                     enabled = valid, modifier = Modifier.fillMaxWidth(),
@@ -112,6 +129,23 @@ fun VehiclesScreen(g: AppGraph, onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
             )
         }
+    }
+
+    styleFor?.let { v ->
+        var b by remember(v.id) { mutableStateOf(v.body) }
+        var c by remember(v.id) { mutableStateOf(v.color) }
+        AlertDialog(
+            onDismissRequest = { styleFor = null },
+            title = { Text("La tua ${if (v.type == VehicleType.MOTORCYCLE) "moto" else "auto"} sulla mappa") },
+            text = { Column(Modifier.verticalScroll(rememberScrollState())) { CarPicker(b, c, v.type == VehicleType.MOTORCYCLE, { b = it }, { c = it }) } },
+            confirmButton = {
+                TextButton(onClick = {
+                    save { l -> l.map { if (it.id == v.id) it.copy(body = b, color = c) else it } }
+                    styleFor = null
+                }) { Text("Salva") }
+            },
+            dismissButton = { TextButton(onClick = { styleFor = null }) { Text("Annulla") } },
+        )
     }
 
     pickFor?.let { v -> BondedDevicePicker(onPick = { addr -> save { l -> l.map { if (it.id == v.id) it.copy(bluetoothAddress = addr) else it } }; pickFor = null }) { pickFor = null } }
