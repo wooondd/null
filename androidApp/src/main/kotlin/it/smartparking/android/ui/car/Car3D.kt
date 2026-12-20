@@ -314,6 +314,15 @@ object Car3D {
     }
 
     /**
+     * Angolo [yawDeg] per un'auto che sullo schermo punta verso [screenHeadingDeg]
+     * (0 = verso l'alto dello schermo, 90 = verso destra), vista come dalla camera della mappa.
+     */
+    fun yawForScreenHeading(screenHeadingDeg: Float): Float = screenHeadingDeg - 90f
+
+    /** Inclinazione della vista per una mappa inclinata di [mapTiltDeg] (0 = vista dall'alto). */
+    fun pitchForMapTilt(mapTiltDeg: Float): Float = (90f - mapTiltDeg).coerceIn(30f, 80f)
+
+    /**
      * Disegna l'auto (o la moto) in prospettiva tre quarti, vista dall'alto a destra.
      * Il punto a terra sotto il centro del veicolo è il centro dell'immagine.
      */
@@ -365,10 +374,22 @@ object Car3D {
                     canvas.drawPath(path(f.pts.map(::proj)), paint)
                 }
         }
-        drawSorted(m.back)
-        drawSorted(m.body)
-        drawSorted(m.decals)
-        drawSorted(m.front)
+        // Le ruote del lato rivolto a chi guarda vanno sopra la scocca, quelle dell'altro lato sotto:
+        // con l'auto girata (direzione di marcia) i due lati si scambiano.
+        // Se la fiancata è quasi di taglio (auto vista da davanti, da dietro o dall'alto) tutte le
+        // ruote stanno sotto la scocca.
+        val side = view(V(0f, 0f, 1f)).z
+        val nearIsRight = side >= 0f
+        if (abs(side) < 0.4f) {
+            drawSorted(m.back + m.front)
+            drawSorted(m.body)
+            drawSorted(m.decals)
+        } else {
+            drawSorted(if (nearIsRight) m.back else m.front)
+            drawSorted(m.body)
+            drawSorted(m.decals)
+            drawSorted(if (nearIsRight) m.front else m.back)
+        }
         return bmp
     }
 }

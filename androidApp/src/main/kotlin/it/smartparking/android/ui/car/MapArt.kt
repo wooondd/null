@@ -62,3 +62,30 @@ object MapArt {
         return bmp
     }
 }
+
+/** Etichetta di una zona a pagamento: "P" e tariffa, in una pillola blu (stile cartello). */
+fun MapArt.label(text: String, density: Float): Bitmap {
+    val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF0F172A.toInt(); textSize = 13 * density; typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    }
+    val pad = 6 * density
+    val badge = 18 * density
+    val w = (pad + badge + 6 * density + tp.measureText(text) + pad * 1.6f).toInt()
+    val h = (badge + pad * 1.4f).toInt()
+    val bmp = Bitmap.createBitmap(w, h + (5 * density).toInt(), Bitmap.Config.ARGB_8888)
+    val c = Canvas(bmp)
+    val r = RectF(1f, 1f, w - 1f, h - 1f)
+    c.drawRoundRect(RectF(r.left, r.top + 2 * density, r.right, r.bottom + 2 * density), h / 2f, h / 2f,
+        Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x33000000 })
+    c.drawRoundRect(r, h / 2f, h / 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() })
+    c.drawRoundRect(r, h / 2f, h / 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF2563EB.toInt(); style = Paint.Style.STROKE; strokeWidth = 1.5f * density
+    })
+    val bx = pad; val by = (h - badge) / 2f
+    c.drawRoundRect(RectF(bx, by, bx + badge, by + badge), 5 * density, 5 * density, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF2563EB.toInt() })
+    c.drawText("P", bx + badge / 2f, by + badge * 0.78f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFFFFFFFF.toInt(); textSize = 14 * density; typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD); textAlign = Paint.Align.CENTER
+    })
+    c.drawText(text, bx + badge + 6 * density, h / 2f + tp.textSize * 0.36f, tp)
+    return bmp
+}

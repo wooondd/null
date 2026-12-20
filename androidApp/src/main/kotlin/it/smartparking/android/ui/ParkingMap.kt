@@ -50,6 +50,7 @@ import java.io.File
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.withTransform
 import it.smartparking.android.ui.car.MapArt
+import it.smartparking.android.ui.car.label
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import androidx.compose.ui.platform.LocalDensity
@@ -91,6 +92,8 @@ fun ParkingMap(
     recenter: Int = 0,
     carIcon: Bitmap? = null,
     focusCar: Int = 0,
+    carSprite: ((Float, Float) -> Bitmap)? = null,
+    carKey: Any = Unit,
 ) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     if (LocalInspectionMode.current || LocalStaticMap.current) {
@@ -99,7 +102,9 @@ fun ParkingMap(
     }
     if (use3d) {
         val icon = carIcon ?: Car3D.render(CarBody.BERLINA, false, CarColors.default, (96 * LocalDensity.current.density).toInt())
-        ParkingMap3D(zones, parked, center, dark, tilted, recenter, icon, focusCar, modifier)
+        val px = (90 * LocalDensity.current.density).toInt()
+        val sprite = carSprite ?: { yaw: Float, pitch: Float -> Car3D.render(CarBody.BERLINA, false, CarColors.default, px, yaw, pitch) }
+        ParkingMap3D(zones, parked, center, dark, tilted, recenter, icon, focusCar, sprite, carKey, modifier)
         return
     }
     FlatMap(zones, parked, center, dark, recenter, carIcon, modifier)
@@ -178,6 +183,7 @@ private fun StaticMapPreview(showZone: Boolean, showCar: Boolean, dark: Boolean,
     val bay = remember(density) { MapArt.bay(density).asImageBitmap() }
     val sign = remember(density) { MapArt.sign(density).asImageBitmap() }
     val car = remember(carIcon) { carIcon?.asImageBitmap() }
+    val label = remember(density) { MapArt.label("≈1,20 €/h", density).asImageBitmap() }
     val bg = if (dark) Color(0xFF1B2333) else Color(0xFFEFF1EC)
     val road = if (dark) Color(0xFF2E3A52) else Color.White
     val block = if (dark) Color(0xFF222B3D) else Color(0xFFE3E6DF)
@@ -198,16 +204,27 @@ private fun StaticMapPreview(showZone: Boolean, showCar: Boolean, dark: Boolean,
                     moveTo(w * 0.05f, h * 0.465f); lineTo(w * 0.95f, h * 0.485f); lineTo(w * 0.95f, h * 0.515f); lineTo(w * 0.05f, h * 0.495f); close()
                 }
                 drawPath(p, Brand.Blue.copy(alpha = 0.28f))
-                drawPath(p, Brand.Blue.copy(alpha = 0.9f), style = Stroke(3.dp.toPx()))
+                drawPath(p, Brand.Blue.copy(alpha = 0.9f), style = Stroke(5.dp.toPx()))
+                // stalli tratteggiati delle strisce blu
+                drawPath(p, Color.White, style = Stroke(1.5.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(9.dp.toPx(), 6.dp.toPx()))))
                 val q = Path().apply {
                     moveTo(w * 0.62f, h * 0.06f); lineTo(w * 0.92f, h * 0.06f); lineTo(w * 0.92f, h * 0.24f); lineTo(w * 0.62f, h * 0.24f); close()
                 }
                 drawPath(q, Brand.Blue.copy(alpha = 0.22f)); drawPath(q, Brand.Blue.copy(alpha = 0.85f), style = Stroke(3.dp.toPx()))
             }
-            // posizione utente
-            drawCircle(Brand.Blue.copy(alpha = 0.18f), 30.dp.toPx(), Offset(w * 0.42f, h * 0.36f))
-            drawCircle(Color.White, 11.dp.toPx(), Offset(w * 0.42f, h * 0.36f))
-            drawCircle(Brand.Blue, 8.dp.toPx(), Offset(w * 0.42f, h * 0.36f))
+            if (showZone) {
+                drawImage(label, Offset(w * 0.2f - label.width / 2f, h * 0.47f - label.height))
+                drawImage(label, Offset(w * 0.77f - label.width / 2f, h * 0.15f - label.height / 2f))
+            }
+            // posizione utente: in auto sei la tua auto, a piedi il puntino blu
+            val me = Offset(w * 0.42f, h * 0.36f)
+            if (!showCar && car != null) {
+                drawImage(car, Offset(me.x - car.width / 2f, me.y - car.height / 2f))
+            } else {
+                drawCircle(Brand.Blue.copy(alpha = 0.18f), 30.dp.toPx(), me)
+                drawCircle(Color.White, 11.dp.toPx(), me)
+                drawCircle(Brand.Blue, 8.dp.toPx(), me)
+            }
             if (showCar) {
                 // Come sulla mappa 3D: stallo a terra (schiacciato dalla prospettiva), cartello, auto.
                 val c = Offset(w * 0.55f, h * 0.47f)

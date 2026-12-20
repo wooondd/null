@@ -1,0 +1,49 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="node_modules/maplibre-gl/dist/maplibre-gl.css">
+<script src="node_modules/maplibre-gl/dist/maplibre-gl.js"></script>
+<style>html,body,#m{margin:0;width:100%;height:100%}</style></head><body><div id="m"></div>
+<script>
+// Stessi strati e proprietà dell'app (ParkingMap3D.kt), per vedere la mappa vera.
+const q = new URLSearchParams(location.search);
+const mode = q.get('mode') || 'parked';
+const dark = q.get('dark') === '1';
+const car = [12.465442, 41.9010533];
+const me = [12.4672, 41.9002];
+const map = new maplibregl.Map({
+  container: 'm', style: 'https://tiles.openfreemap.org/styles/' + (dark ? 'dark' : 'liberty'),
+  center: mode === 'parked' ? car : me, zoom: mode === 'parked' ? 18.1 : 16.8,
+  pitch: mode === 'parked' ? 60 : 55, bearing: mode === 'parked' ? -25 : 20, pixelRatio: 2,
+  attributionControl: false, preserveDrawingBuffer: true,
+});
+async function img(name, url) { const r = await map.loadImage(url); map.addImage(name, r.data, { pixelRatio: 3 }); }
+map.on('load', async () => {
+  const blue = '#2563EB';
+  if (!map.getStyle().layers.some(l => l.type === 'fill-extrusion')) {
+    map.addLayer({ id: 'sp-buildings', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14,
+      paint: { 'fill-extrusion-color': dark ? '#2A3347' : '#E3E1DC', 'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 10],
+        'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': 0.9 } });
+  }
+  await img('sp-car', 'car.png'); await img('sp-bay', 'bay.png'); await img('sp-sign', 'sign.png'); await img('sp-label', 'label.png');
+  await img('sp-me', 'me-' + (q.get('h') || '45') + '.png');
+  map.addSource('zones', { type: 'geojson', data: 'zones.geojson' });
+  map.addSource('labels', { type: 'geojson', data: 'labels.geojson' });
+  map.addSource('car', { type: 'geojson', data: { type: 'Point', coordinates: car } });
+  map.addSource('me', { type: 'geojson', data: { type: 'Point', coordinates: me } });
+  map.addLayer({ id: 'z3d', type: 'fill-extrusion', source: 'zones', filter: ['==', ['get', 'kind'], 'lot'], paint: { 'fill-extrusion-color': blue, 'fill-extrusion-height': 0.8, 'fill-extrusion-opacity': 0.5 } });
+  map.addLayer({ id: 'zs', type: 'fill', source: 'zones', filter: ['==', ['get', 'kind'], 'street'], paint: { 'fill-color': blue, 'fill-opacity': 0.12 } });
+  map.addLayer({ id: 'zl', type: 'line', source: 'zones', filter: ['==', ['get', 'kind'], 'lot'], paint: { 'line-color': blue, 'line-width': 2.5 } });
+  map.addLayer({ id: 'sb', type: 'line', source: 'zones', filter: ['==', ['get', 'kind'], 'street'],
+    paint: { 'line-color': blue, 'line-width': ['interpolate', ['exponential', 2], ['zoom'], 15, 2, 19, 9] } });
+  map.addLayer({ id: 'ss', type: 'line', source: 'zones', filter: ['==', ['get', 'kind'], 'street'],
+    paint: { 'line-color': '#fff', 'line-width': ['interpolate', ['exponential', 2], ['zoom'], 15, 0.6, 19, 2.4], 'line-dasharray': [3, 2] } });
+  map.addLayer({ id: 'lbl', type: 'symbol', source: 'labels', minzoom: 15.5, layout: { 'icon-image': 'sp-label', 'icon-anchor': 'bottom', 'icon-pitch-alignment': 'viewport' } });
+  if (mode === 'parked') {
+    map.addLayer({ id: 'bay', type: 'symbol', source: 'car', layout: { 'icon-image': 'sp-bay', 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-pitch-alignment': 'map', 'icon-rotation-alignment': 'viewport' } });
+    map.addLayer({ id: 'sign', type: 'symbol', source: 'car', layout: { 'icon-image': 'sp-sign', 'icon-anchor': 'bottom', 'icon-offset': [-62, -14], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-pitch-alignment': 'viewport' } });
+    map.addLayer({ id: 'car', type: 'symbol', source: 'car', layout: { 'icon-image': 'sp-car', 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-pitch-alignment': 'viewport' } });
+  } else {
+    map.addLayer({ id: 'me', type: 'symbol', source: 'me', layout: { 'icon-image': 'sp-me', 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-pitch-alignment': 'viewport' } });
+  }
+  map.once('idle', () => { document.title = 'ready'; });
+});
+</script></body></html>

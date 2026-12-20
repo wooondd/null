@@ -92,6 +92,14 @@ vola sull'auto (zoom ravvicinato, vista inclinata) e l'auto "atterra" con un pic
 Il pulsante con l'auto sulla mappa ripete il volo. Tavola di tutte le carrozzerie:
 `./gradlew :androidApp:testDebugUnitTest --tests '*Car3DRenderTest*'`.
 
+**Mappa 3D con i parcheggi e la tua auto come posizione (0.3.3).** Mentre guidi la tua posizione
+è la tua auto 3D, girata nella direzione di marcia (ridisegnata a passi di 15° anche quando ruoti o
+inclini la mappa); quando l'auto è parcheggiata e sei a piedi torni il puntino blu. I palazzi sono
+in rilievo (stile "liberty"; nel tema scuro li aggiunge l'app dai dati OpenMapTiles). I parcheggi
+si vedono per come sono: lungo la strada le strisce blu con gli stalli tratteggiati, i parcheggi a
+raso come piastre blu, e sopra un'etichetta con la tariffa ("≈1,20 €/h" se indicativa,
+"Gratis ora" fuori orario). Anteprima su dati reali: `tools/map-preview`.
+
 **Perché nella 0.2.0 la sosta non partiva.** Il parcheggio veniva rilevato, ma fuori da ogni zona
 conosciuta (o senza metodo di pagamento) la politica di avvio scartava la sosta **senza dirlo**.
 Ora ogni parcheggio rilevato viene registrato (segnaposto sulla mappa), l'esito è sempre

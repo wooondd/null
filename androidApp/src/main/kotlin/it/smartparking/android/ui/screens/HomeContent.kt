@@ -129,6 +129,8 @@ fun HomeContent(state: HomeState, actions: HomeActions) {
         ParkingMap(
             state.zones, state.parked, state.center, Modifier.fillMaxSize(),
             use3d = state.map3d, tilted = tilted, recenter = recenter, carIcon = carIcon, focusCar = focusCar,
+            carSprite = { yaw, pitch -> Car3D.render(state.carBody, state.motorcycle, state.carColor, (90 * density).toInt(), yaw, pitch) },
+            carKey = Triple(state.carBody, state.carColor, state.motorcycle),
         )
 
         // In alto: stato del sistema e contrassegno DEMO, sempre visibili.
