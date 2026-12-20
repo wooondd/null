@@ -1,6 +1,8 @@
 package it.smartparking.android
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -79,4 +81,14 @@ class HomeScreenshotTest {
         "08-sei-tornato",
         state(HomeMode.Active("s1", zones.first().name, 1.minutes * 95, 190, "1,20 €/h", true), parked = car),
     )
+
+    @Test fun carToken3d() {
+        compose.setContent {
+            androidx.compose.foundation.Image(
+                androidx.compose.ui.res.painterResource(R.drawable.ic_car_3d), "auto",
+                androidx.compose.ui.Modifier.size(192.dp),
+            )
+        }
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/09-gettone-auto-3d.png")
+    }
 }

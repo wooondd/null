@@ -37,6 +37,8 @@ data class SettingsState(
     val retentionDays: Int,
     /** Consenso a scaricare i parcheggi da OpenStreetMap per l'area attorno al telefono. */
     val osmEnabled: Boolean,
+    /** Mappa 3D (MapLibre); spenta = mappa semplice osmdroid, utile se il telefono ha problemi grafici. */
+    val map3d: Boolean = true,
 ) {
     val defaultVehicle: Vehicle? get() = vehicles.firstOrNull { it.isDefault } ?: vehicles.firstOrNull()
     val monitoringActive: Boolean get() = monitoringConsent && monitoringEnabled
@@ -75,6 +77,7 @@ class AppSettings(context: Context) {
         stopAtPaidWindowEnd = prefs.getBoolean("stop_at_paid_end", true),
         retentionDays = prefs.getInt("retention_days", 395),
         osmEnabled = prefs.getBoolean("osm_enabled", false),
+        map3d = prefs.getBoolean("map_3d", true),
     )
 
     fun update(block: SettingsEditor.() -> Unit) {
@@ -104,6 +107,7 @@ class AppSettings(context: Context) {
         fun maxSpendCents(v: Long) { e.putLong("max_spend_cents", v) }
         fun stopAtPaidWindowEnd(v: Boolean) { e.putBoolean("stop_at_paid_end", v) }
         fun osmEnabled(v: Boolean) { e.putBoolean("osm_enabled", v) }
+        fun map3d(v: Boolean) { e.putBoolean("map_3d", v) }
         fun vehicles(transform: (List<Vehicle>) -> List<Vehicle>) {
             var list = transform(cur.vehicles)
             if (list.isNotEmpty() && list.none { it.isDefault }) list = list.mapIndexed { i, v -> v.copy(isDefault = i == 0) }

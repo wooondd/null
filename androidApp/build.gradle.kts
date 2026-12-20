@@ -13,8 +13,8 @@ android {
         applicationId = "it.smartparking.android"
         minSdk = 29 // Android 10: permesso di localizzazione in background separato
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3.0-alpha"
+        versionCode = 4
+        versionName = "0.3.1-alpha"
         // Fase 2: gestore e pagamenti simulati. Diventa false solo con integrazioni reali (Fase 3).
         buildConfigField("boolean", "SIMULATION_MODE", "true")
     }
@@ -22,6 +22,16 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    // Un APK per processore (la mappa 3D porta librerie native per ognuno) più uno universale.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            isUniversalApk = true
+        }
     }
 
     buildTypes {
@@ -86,6 +96,8 @@ dependencies {
 
     // Mappa OpenStreetMap (tile CARTO), nessuna chiave API
     implementation("org.osmdroid:osmdroid-android:6.1.20")
+    // Mappa 3D (inclinazione, edifici in rilievo) su tile vettoriali OpenFreeMap; osmdroid resta come mappa semplice.
+    implementation("org.maplibre.gl:android-sdk:11.13.5")
 
     // Verifica Ed25519 dei pacchetti zone firmati dal backend
     implementation("org.bouncycastle:bcprov-jdk18on:1.79")

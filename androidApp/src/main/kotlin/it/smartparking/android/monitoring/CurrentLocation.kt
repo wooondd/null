@@ -17,4 +17,11 @@ object CurrentLocation {
                 .getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null).await()
         }.getOrNull()
     }
+
+    /** Ultima posizione nota, immediata (può essere vecchia di qualche minuto): serve a centrare subito la mappa. */
+    @SuppressLint("MissingPermission") // verificato esplicitamente qui sotto
+    suspend fun last(context: Context): Location? {
+        if (!MonitoringScheduler.hasLocationPermission(context)) return null
+        return runCatching { LocationServices.getFusedLocationProviderClient(context).lastLocation.await() }.getOrNull()
+    }
 }

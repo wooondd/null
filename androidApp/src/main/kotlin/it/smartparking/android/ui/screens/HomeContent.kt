@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocalParking
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
@@ -33,6 +34,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -46,6 +53,7 @@ import it.smartparking.android.ui.DemoChip
 import it.smartparking.android.ui.HealthLevel
 import it.smartparking.android.ui.IconBadge
 import it.smartparking.android.ui.ParkingMap
+import it.smartparking.android.ui.RoundIconButton
 import it.smartparking.android.ui.SoftButton
 import it.smartparking.android.ui.StatusPill
 import it.smartparking.android.ui.color
@@ -84,6 +92,8 @@ data class HomeState(
     val osmBusy: Boolean,
     val vehicleLabel: String?,
     val message: String?,
+    /** Mappa 3D (MapLibre) o semplice (osmdroid), da Impostazioni. */
+    val map3d: Boolean = true,
 )
 
 class HomeActions(
@@ -99,8 +109,13 @@ class HomeActions(
 
 @Composable
 fun HomeContent(state: HomeState, actions: HomeActions) {
+    var recenter by remember { mutableIntStateOf(0) }
+    var tilted by rememberSaveable { mutableStateOf(true) }
     Box(Modifier.fillMaxSize()) {
-        ParkingMap(state.zones, state.parked, state.center, Modifier.fillMaxSize())
+        ParkingMap(
+            state.zones, state.parked, state.center, Modifier.fillMaxSize(),
+            use3d = state.map3d, tilted = tilted, recenter = recenter,
+        )
 
         // In alto: stato del sistema e contrassegno DEMO, sempre visibili.
         Row(
@@ -113,11 +128,31 @@ fun HomeContent(state: HomeState, actions: HomeActions) {
         }
 
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
-            Text(
-                "© OpenStreetMap · © CARTO", style = MaterialTheme.typography.labelSmall,
-                color = Color(0xFF55627A), modifier = Modifier.padding(start = 12.dp, bottom = 6.dp)
-                    .background(Color.White.copy(alpha = 0.75f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
-            )
+            Row(
+                Modifier.fillMaxWidth().padding(start = 12.dp, end = 16.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                Text(
+                    if (state.map3d) "OpenFreeMap © OpenMapTiles · © OpenStreetMap" else "© OpenStreetMap · © CARTO",
+                    style = MaterialTheme.typography.labelSmall, color = Color(0xFF55627A),
+                    modifier = Modifier.background(Color.White.copy(alpha = 0.75f), RoundedCornerShape(6.dp))
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                )
+                Spacer(Modifier.weight(1f))
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.End) {
+                    if (state.map3d) {
+                        Surface(
+                            onClick = { tilted = !tilted }, shape = CircleShape, shadowElevation = 4.dp,
+                            color = MaterialTheme.colorScheme.surface, modifier = Modifier.size(52.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(if (tilted) "2D" else "3D", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                    }
+                    RoundIconButton(Icons.Default.MyLocation, "La mia posizione", { recenter++ }, size = 52)
+                }
+            }
             Surface(
                 shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
                 color = MaterialTheme.colorScheme.surface, shadowElevation = 16.dp, modifier = Modifier.fillMaxWidth(),

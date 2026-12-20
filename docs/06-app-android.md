@@ -72,6 +72,16 @@ Le schermate si rigenerano senza telefono con
 `./gradlew :androidApp:testDebugUnitTest --tests '*HomeScreenshotTest*'` (Robolectric + Roborazzi,
 immagini in `androidApp/build/outputs/roborazzi/`; la mappa vi è sostituita da un disegno).
 
+**Mappa 3D (0.3.1).** Con l'impostazione *Mappa 3D* (attiva di default) la mappa usa MapLibre con
+tile vettoriali **OpenFreeMap** (gratuite, senza chiave, dati OpenStreetMap): vista inclinata di
+55°, edifici in rilievo (stile chiaro "liberty"; lo stile scuro ha edifici piatti), zone a
+pagamento come piastre blu rialzate e l'auto parcheggiata come gettone giallo 3D. All'apertura la
+mappa si centra subito sull'ultima posizione nota e poi su quella precisa (prima restava su Roma
+o sull'auto: la posizione arrivava dopo la creazione della mappa e non veniva più applicata).
+Pulsanti sulla mappa: **2D/3D** e **la mia posizione**; la posizione mostra anche la direzione.
+Spegnendo *Mappa 3D* si torna alla mappa semplice osmdroid. Gli APK sono divisi per processore
+(`arm64-v8a` per quasi tutti i telefoni recenti) più uno universale.
+
 **Perché nella 0.2.0 la sosta non partiva.** Il parcheggio veniva rilevato, ma fuori da ogni zona
 conosciuta (o senza metodo di pagamento) la politica di avvio scartava la sosta **senza dirlo**.
 Ora ogni parcheggio rilevato viene registrato (segnaposto sulla mappa), l'esito è sempre

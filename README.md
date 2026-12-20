@@ -54,6 +54,6 @@ docs/     progettazione
 ./gradlew :backend:run                    # avvio locale (variabili in backend/.env.example)
 ```
 
-Dati mappa e parcheggi © OpenStreetMap contributors (ODbL); tile © CARTO; font Nunito (SIL OFL).
+Dati mappa e parcheggi © OpenStreetMap contributors (ODbL); tile vettoriali OpenFreeMap © OpenMapTiles; tile raster © CARTO; mappa 3D MapLibre (BSD); font Nunito (SIL OFL).
 
 Il framework iOS si compila su macOS con `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64 -PenableIos=true`.

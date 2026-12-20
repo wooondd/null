@@ -135,6 +135,15 @@ fun SettingsScreen(g: AppGraph, onDeleted: () -> Unit, onBack: () -> Unit) {
             }
 
             SectionCard {
+                Text("Mappa", style = MaterialTheme.typography.titleMedium)
+                Toggle("Mappa 3D (edifici in rilievo, vista inclinata)", s.map3d) { on -> g.settings.update { map3d(on) } }
+                Text(
+                    "Se la mappa 3D è lenta o non si vede bene sul tuo telefono, spegnila: userai la mappa semplice.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+
+            SectionCard {
                 Text("Parcheggi reali (OpenStreetMap)", style = MaterialTheme.typography.titleMedium)
                 Toggle("Scarica i parcheggi a pagamento della mia zona", s.osmEnabled) { on -> g.settings.update { osmEnabled(on) } }
                 Text(

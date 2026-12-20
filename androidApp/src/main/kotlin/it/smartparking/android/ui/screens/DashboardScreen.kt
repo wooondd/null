@@ -83,6 +83,8 @@ fun DashboardScreen(g: AppGraph, nav: NavController) {
     // Posizione all'apertura: centra la mappa e, se consentito, scarica i parcheggi dell'area se mancano.
     LaunchedEffect(settings.osmEnabled) {
         if (!MonitoringScheduler.hasLocationPermission(ctx)) return@LaunchedEffect
+        // Subito l'ultima posizione nota, così la mappa si apre già su di te; poi quella precisa.
+        CurrentLocation.last(ctx)?.let { if (here == null) here = GeoPoint(it.latitude, it.longitude) }
         val l = CurrentLocation.get(ctx) ?: return@LaunchedEffect
         val p = GeoPoint(l.latitude, l.longitude)
         here = p
@@ -159,6 +161,7 @@ fun DashboardScreen(g: AppGraph, nav: NavController) {
         osmBusy = osmBusy,
         vehicleLabel = settings.defaultVehicle?.let { "${it.name} · ${it.plate}" },
         message = message,
+        map3d = settings.map3d,
     )
     HomeContent(state, actions)
 

@@ -14,6 +14,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -68,12 +72,31 @@ private fun configureOsmdroid(context: Context) {
  */
 @SuppressLint("MissingPermission")
 @Composable
-fun ParkingMap(zones: List<ParkingZone>, parked: ParkedCar?, center: GeoPoint?, modifier: Modifier = Modifier) {
+fun ParkingMap(
+    zones: List<ParkingZone>,
+    parked: ParkedCar?,
+    center: GeoPoint?,
+    modifier: Modifier = Modifier,
+    use3d: Boolean = false,
+    tilted: Boolean = true,
+    recenter: Int = 0,
+) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     if (LocalInspectionMode.current || LocalStaticMap.current) {
         StaticMapPreview(zones.isNotEmpty(), parked != null, dark, modifier)
         return
     }
+    if (use3d) {
+        ParkingMap3D(zones, parked, center, dark, tilted, recenter, modifier)
+        return
+    }
+    FlatMap(zones, parked, center, dark, recenter, modifier)
+}
+
+/** Mappa semplice (osmdroid, tile raster CARTO): alternativa se la mappa 3D dà problemi sul telefono. */
+@SuppressLint("MissingPermission")
+@Composable
+private fun FlatMap(zones: List<ParkingZone>, parked: ParkedCar?, center: GeoPoint?, dark: Boolean, recenter: Int, modifier: Modifier) {
     val ctx = LocalContext.current
     val zoneFill = Brand.Blue.copy(alpha = 0.22f).toArgb()
     val zoneStroke = Brand.Blue.copy(alpha = 0.85f).toArgb()
@@ -85,12 +108,22 @@ fun ParkingMap(zones: List<ParkingZone>, parked: ParkedCar?, center: GeoPoint?, 
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
             isTilesScaledToDpi = true
             controller.setZoom(16.5)
-            (parked?.let { OsmPoint(it.lat, it.lon) } ?: center?.let { OsmPoint(it.lat, it.lon) } ?: OsmPoint(41.9028, 12.4964))
+            (center?.let { OsmPoint(it.lat, it.lon) } ?: parked?.let { OsmPoint(it.lat, it.lon) } ?: OsmPoint(41.9028, 12.4964))
                 .let { controller.setCenter(it) }
             if (MonitoringScheduler.hasLocationPermission(ctx)) {
                 overlays += MyLocationNewOverlay(GpsMyLocationProvider(ctx), this).apply { enableMyLocation() }
             }
         }
+    }
+    // La posizione arriva dopo la creazione della mappa: la si inquadra appena nota, una volta sola.
+    var framed by remember { mutableStateOf(false) }
+    LaunchedEffect(center) {
+        if (center != null && !framed) { framed = true; map.controller.animateTo(OsmPoint(center.lat, center.lon)) }
+    }
+    LaunchedEffect(recenter) {
+        if (recenter == 0) return@LaunchedEffect
+        val me = map.overlays.filterIsInstance<MyLocationNewOverlay>().firstOrNull()?.myLocation
+        (me ?: center?.let { OsmPoint(it.lat, it.lon) })?.let { map.controller.animateTo(it) }
     }
     DisposableEffect(Unit) {
         map.onResume()
